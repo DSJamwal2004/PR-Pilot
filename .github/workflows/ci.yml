@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  test:
+    name: Test and Verify
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: prpilot
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python 3.12
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+
+    - name: Install uv
+      run: curl -LsSf https://astral.sh/uv/install.sh | sh
+
+    - name: Install dependencies
+      run: uv sync
+
+    - name: Pull Sandbox Docker Image
+      run: docker pull python:3.12-slim && docker tag python:3.12-slim prpilot/sandbox-python:3.12
+
+    - name: Lint (Ruff)
+      run: uv run ruff check .
+
+    - name: Format (Ruff)
+      run: uv run ruff format --check .
+
+    - name: Type Check (MyPy)
+      run: uv run mypy --strict src/
+
+    - name: Run Tests (Pytest)
+      env:
+        PRPILOT_DATABASE_URL: "postgresql+psycopg://postgres:postgres@localhost:5432/prpilot"
+        PRPILOT_SESSION_SECRET: "ci-session-secret-32-chars-long"
+      run: uv run pytest -v tests/ --ignore=tests/demo_repo

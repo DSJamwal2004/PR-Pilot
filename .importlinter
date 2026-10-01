@@ -1,0 +1,30 @@
+[importlinter]
+root_package = prpilot
+
+[importlinter:contract:layers]
+name = Three-tier architecture layers
+type = layers
+layers =
+    prpilot.api
+    prpilot.services
+    prpilot.db
+    prpilot.core
+
+[importlinter:contract:forbidden-core]
+name = Core imports nothing above it
+type = forbidden
+source_modules =
+    prpilot.core
+forbidden_modules =
+    prpilot.db
+    prpilot.services
+    prpilot.api
+
+[importlinter:contract:forbidden-db]
+name = Database layer imports nothing above it
+type = forbidden
+source_modules =
+    prpilot.db
+forbidden_modules =
+    prpilot.services
+    prpilot.api
