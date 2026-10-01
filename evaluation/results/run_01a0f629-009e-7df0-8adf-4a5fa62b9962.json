@@ -1,0 +1,55 @@
+{
+  "benchmark_id": "BM-001",
+  "run_id": "01a0f629-009e-7df0-8adf-4a5fa62b9962",
+  "task_id": "01a0f629-009b-7832-b197-645f4095f025",
+  "completion_status": "escalated",
+  "success": false,
+  "tests_before": 3,
+  "tests_after": 3,
+  "expected_tests_passed": false,
+  "total_tests_passed": 3,
+  "correct_files_changed": true,
+  "unnecessary_files_changed": [],
+  "diff_size": 38,
+  "iterations_used": 3,
+  "tool_calls": 9,
+  "sandbox_executions": 3,
+  "escalation_occurred": true,
+  "human_intervention_required": false,
+  "pr_creation_success": false,
+  "duration_seconds": 3.860764741897583,
+  "failure_category": "Escalated: Maximum iterations reached without resolving test failures",
+  "final_agent_state": {
+    "run_id": "01a0f629-009e-7df0-8adf-4a5fa62b9962",
+    "task_id": "01a0f629-009b-7832-b197-645f4095f025",
+    "repo_id": "demo/calculator",
+    "base_sha": null,
+    "issue_ref": {
+      "title": "Fix calculate_discount addition defect in calculator.py",
+      "body": "The calculate_discount function adds discount instead of subtracting.",
+      "issue_number": 1
+    },
+    "understanding": {
+      "task_type": "bug_fix",
+      "ambiguity": "none",
+      "problem_statement": "Fix calculate_discount addition defect in calculator.py"
+    },
+    "repo_profile": {
+      "supported": true,
+      "language": "python",
+      "framework": "pytest",
+      "context_tokens": 441
+    },
+    "context_pack_id": "db1470d3-3d54-4e14-8c89-aee2f5c8cb1e",
+    "plan_id": "3f891d87-ec6e-43e8-98b7-1b101ce17fe4",
+    "risk_level": "LOW",
+    "iteration": 3,
+    "max_iterations": 3,
+    "current_change_id": "d9e05055-bb28-4eb6-af7e-172d3fe71a8f",
+    "failure_summary": {
+      "error": null,
+      "data": "{\"exit_code\": 1, \"stdout\": \"============================= test session starts ==============================\\nplatform linux -- Python 3.12.14, pytest-9.1.1, pluggy-1.6.0\\nrootdir: /workspace\\ncollected 5 items\\n\\ntest_calculator.py ...FF                                                 [100%]\\n\\n=================================== FAILURES ===================================\\n____________________ test_calculate_discount_negative_price ____________________\\n\\n    def test_calculate_discount_negative_price() -> None:\\n        \\\"\\\"\\\"Negative prices must raise ValueError.\\\"\\\"\\\"\\n>       with pytest.raises(ValueError, match=\\\"Price cannot be negative\\\"):\\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\nE       AssertionError: Regex pattern did not match.\\nE         Expected regex: 'Price cannot be negative'\\nE         Actual message: 'Invalid price or discount'\\n\\ntest_calculator.py:27: AssertionError\\n___________________ test_calculate_discount_invalid_percent ____________________\\n\\n    def test_calculate_discount_invalid_percent() -> None:\\n        \\\"\\\"\\\"Discount percent over 100 must raise ValueError.\\\"\\\"\\\"\\n>       with pytest.raises(ValueError, match=\\\"Discount percent must be between 0 and 100\\\"):\\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\nE       AssertionError: Regex pattern did not match.\\nE         Expected regex: 'Discount percent must be between 0 and 100'\\nE         Actual message: 'Invalid price or discount'\\n\\ntest_calculator.py:33: AssertionError\\n=========================== short test summary info ============================\\nFAILED test_calculator.py::test_calculate_discount_negative_price - Assertion...\\nFAILED test_calculator.py::test_calculate_discount_invalid_percent - Assertio...\\n========================= 2 failed, 3 passed in 0.16s ==========================\\n\", \"stderr\": \"\", \"timed_out\": false, \"oom_killed\": false}"
+    }
+  },
+  "timestamp": "2026-10-01T06:31:23.607979+00:00"
+}

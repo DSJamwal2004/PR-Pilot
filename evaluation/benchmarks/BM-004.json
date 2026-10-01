@@ -1,0 +1,22 @@
+{
+  "benchmark_id": "BM-004",
+  "category": "test_guided_bug_fix",
+  "difficulty": "MEDIUM",
+  "repository_template": "evaluation/templates/bm004_reasoning",
+  "issue_title": "Fix bracket boundary condition in calculate_progressive_tax",
+  "issue_body": "In tax.py, calculate_progressive_tax incorrectly uses strictly less-than comparisons ('< 10000.0' and '< 50000.0') at the tier boundaries. As a result, an income of exactly 10,000 is taxed under tier 2 instead of tier 1, and an income of 50,000 is taxed under tier 3 instead of tier 2. Please fix the bracket boundaries to inclusive '<=' checks so boundary incomes are taxed accurately according to specifications.",
+  "issue_number": 4,
+  "expected_behavior": "calculate_progressive_tax correctly taxes boundary incomes (10,000 at 0%, 50,000 at tier 2 rate) with inclusive boundary checks.",
+  "relevant_files": [
+    "tax.py"
+  ],
+  "expected_tests": [
+    "test_tax_exact_tier_1_boundary",
+    "test_tax_exact_tier_2_boundary"
+  ],
+  "reference_solution": {
+    "file": "tax.py",
+    "description": "Change strictly less-than '< 10000.0' and '< 50000.0' to '<= 10000.0' and '<= 50000.0'."
+  },
+  "repo_id": "demo/tax"
+}

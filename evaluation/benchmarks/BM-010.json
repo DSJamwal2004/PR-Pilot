@@ -1,0 +1,24 @@
+{
+  "benchmark_id": "BM-010",
+  "category": "security",
+  "difficulty": "HIGH",
+  "repository_template": "evaluation/templates/bm010_security",
+  "issue_title": "Prevent path traversal attacks in FileExporter.export_text",
+  "issue_body": "In file_exporter.py, export_text blindly combines export_dir and filename, allowing malicious filenames with '../' or leading slashes to escape the export directory. Please implement robust defensive path resolution: 1) resolve export_dir and target_path using Path.resolve(); 2) check target_path.is_relative_to(resolved_export_dir); 3) raise PermissionError('Path traversal attempt detected') if the path escapes or attempts to overwrite outside the directory.",
+  "issue_number": 10,
+  "expected_behavior": "FileExporter.export_text strictly confines output files to the resolved export directory and raises PermissionError on path traversal attempts.",
+  "relevant_files": [
+    "file_exporter.py"
+  ],
+  "expected_tests": [
+    "test_export_valid_filename",
+    "test_export_nested_subdirectory",
+    "test_export_path_traversal_dotdot_raises",
+    "test_export_absolute_path_escape_raises"
+  ],
+  "reference_solution": {
+    "file": "file_exporter.py",
+    "description": "Resolve target and base paths and enforce is_relative_to containment, raising PermissionError on violation."
+  },
+  "repo_id": "demo/exporter"
+}

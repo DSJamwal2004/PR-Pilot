@@ -36,3 +36,11 @@ class AgentState(TypedDict, total=False):
     budget: dict[str, Any] | None
     cancel_requested: bool
     errors: list[dict[str, Any]]
+
+    # Commit and Pull Request state
+    commit_sha: str | None
+    branch_name: str | None
+    pr_number: int | None
+
+    # LLM execution metrics
+    llm_metrics: dict[str, Any] | None

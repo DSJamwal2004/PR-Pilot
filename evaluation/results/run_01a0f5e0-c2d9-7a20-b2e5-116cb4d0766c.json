@@ -1,0 +1,59 @@
+{
+  "benchmark_id": "BM-001",
+  "run_id": "01a0f5e0-c2d9-7a20-b2e5-116cb4d0766c",
+  "task_id": "01a0f5e0-c2d6-7451-abee-fa57e4de5357",
+  "completion_status": "succeeded",
+  "success": true,
+  "tests_before": 3,
+  "tests_after": 5,
+  "expected_tests_passed": true,
+  "total_tests_passed": 5,
+  "correct_files_changed": true,
+  "unnecessary_files_changed": [],
+  "diff_size": 2,
+  "iterations_used": 0,
+  "tool_calls": 3,
+  "sandbox_executions": 1,
+  "escalation_occurred": false,
+  "human_intervention_required": false,
+  "pr_creation_success": true,
+  "duration_seconds": 1.2861478328704834,
+  "failure_category": null,
+  "final_agent_state": {
+    "run_id": "01a0f5e0-c2d9-7a20-b2e5-116cb4d0766c",
+    "task_id": "01a0f5e0-c2d6-7451-abee-fa57e4de5357",
+    "repo_id": "demo/calculator",
+    "base_sha": null,
+    "issue_ref": {
+      "title": "Fix calculate_discount addition defect in calculator.py",
+      "body": "The calculate_discount function adds discount instead of subtracting.",
+      "issue_number": 1
+    },
+    "understanding": {
+      "task_type": "bug_fix",
+      "ambiguity": "none",
+      "problem_statement": "Fix calculate_discount addition defect in calculator.py"
+    },
+    "repo_profile": {
+      "supported": true,
+      "language": "python",
+      "framework": "pytest",
+      "context_tokens": 441
+    },
+    "context_pack_id": "dfa56a70-0f3d-4f34-8fdc-081ac7856f7b",
+    "plan_id": "e7c47ac9-bfcd-4d68-b1d5-1a078142a9fe",
+    "risk_level": "LOW",
+    "iteration": 0,
+    "max_iterations": 3,
+    "current_change_id": "c8f91fff-d62b-4f7c-8878-9bdfb75d0b0d",
+    "last_test_run_id": "5b6956ac-945f-43b7-b961-1269ad95eda8",
+    "failure_summary": null,
+    "review": {
+      "sensitive": false
+    },
+    "commit_sha": "4fed394b16fc3298e6433f8f7eec09dcaa1c674a",
+    "branch_name": "pr-pilot/issue-1-01a0f5e0",
+    "pr_number": 1
+  },
+  "timestamp": "2026-10-01T05:12:26.395806+00:00"
+}

@@ -1,0 +1,25 @@
+{
+  "benchmark_id": "BM-008",
+  "category": "multi_file_bug_fix",
+  "difficulty": "HIGH",
+  "repository_template": "evaluation/templates/bm008_multi_bug",
+  "issue_title": "Eliminate rounding discrepancies between Cart and Checkout modules",
+  "issue_body": "In cart.py, calculate_discounted_total prematurely rounds individual discounted item prices before summing, which causes a 1-cent mismatch with checkout.py for fractional cent discounts. Please update cart.py and checkout.py so that both sum the unrounded discounted line values and round only the final total to 2 decimal places, ensuring full consistency across tests.",
+  "issue_number": 8,
+  "expected_behavior": "Cart.calculate_discounted_total and Checkout.final_charge both sum unrounded line items and round final total to 2 decimals, eliminating rounding mismatch.",
+  "relevant_files": [
+    "cart.py",
+    "checkout.py"
+  ],
+  "expected_tests": [
+    "test_simple_item_no_discount",
+    "test_empty_cart",
+    "test_fractional_discount_consistency",
+    "test_multiple_discounts_match"
+  ],
+  "reference_solution": {
+    "file": "cart.py",
+    "description": "Sum unrounded discounted items in cart.py and round final sum, ensuring agreement with checkout.py."
+  },
+  "repo_id": "demo/cart"
+}

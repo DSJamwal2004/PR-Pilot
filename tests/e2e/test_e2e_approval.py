@@ -7,6 +7,7 @@ from uuid import UUID
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from prpilot.agent.llm import LLMGateway
 from prpilot.core.ids import generate_uuid
 from prpilot.db.models.agent_run import AgentRun, RunStatus
 from prpilot.db.models.job import JobKind, JobStatus
@@ -26,6 +27,7 @@ async def test_human_approval_pause_and_resume_flow(
     demo_repo_source: Path,
     e2e_workspace_manager: WorkspaceManager,
     e2e_tool_gateway: ToolGateway,
+    e2e_llm_gateway: LLMGateway,
     e2e_graph_app: object,
     seed_run_workspace: Callable[[UUID, Path], Path],
 ) -> None:
@@ -73,6 +75,7 @@ async def test_human_approval_pause_and_resume_flow(
         worker_id="test-worker-approval",
         workspace_manager=e2e_workspace_manager,
         tool_gateway=e2e_tool_gateway,
+        llm_gateway=e2e_llm_gateway,
         task_repo=task_repo,
     )
 

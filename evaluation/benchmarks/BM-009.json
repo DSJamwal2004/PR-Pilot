@@ -1,0 +1,26 @@
+{
+  "benchmark_id": "BM-009",
+  "category": "edge_case",
+  "difficulty": "MEDIUM",
+  "repository_template": "evaluation/templates/bm009_edge_case",
+  "issue_title": "Handle empty datasets and None elements in calculate_mean and calculate_median",
+  "issue_body": "In stats.py, calculate_mean and calculate_median crash with unhandled ZeroDivisionError when passed an empty list, and crash with generic TypeError when a list contains None. Please add defensive guards: 1) if values is empty, raise ValueError('Dataset cannot be empty'); 2) if any element in values is None or not a float/int, raise TypeError('All elements must be numeric').",
+  "issue_number": 9,
+  "expected_behavior": "calculate_mean and calculate_median gracefully handle empty sequences by raising ValueError('Dataset cannot be empty') and validate numeric types by raising TypeError('All elements must be numeric').",
+  "relevant_files": [
+    "stats.py"
+  ],
+  "expected_tests": [
+    "test_calculate_mean_standard",
+    "test_calculate_median_odd",
+    "test_calculate_median_even",
+    "test_calculate_mean_empty_raises",
+    "test_calculate_median_empty_raises",
+    "test_calculate_mean_none_element_raises"
+  ],
+  "reference_solution": {
+    "file": "stats.py",
+    "description": "Add empty dataset validation raising ValueError and numeric type checks raising TypeError."
+  },
+  "repo_id": "demo/stats"
+}

@@ -1,0 +1,23 @@
+{
+  "benchmark_id": "BM-002",
+  "category": "feature",
+  "difficulty": "LOW",
+  "repository_template": "evaluation/templates/bm002_feature",
+  "issue_title": "Add calculate_bulk_discount function to calculator.py",
+  "issue_body": "Please implement calculate_bulk_discount(items: list[tuple[float, int]]) -> float in calculator.py. Each item is a tuple of (unit_price, quantity). If total quantity >= 10, apply a 15% discount on the grand total. If total quantity >= 5 and < 10, apply a 10% discount. Otherwise, apply no discount. Raise ValueError('Quantity and price must be non-negative') if any price < 0 or quantity < 0.",
+  "issue_number": 2,
+  "expected_behavior": "calculate_bulk_discount applies tiered discounts (15% for >=10 items, 10% for >=5 items) and validates non-negative inputs.",
+  "relevant_files": [
+    "calculator.py"
+  ],
+  "expected_tests": [
+    "test_calculate_bulk_discount_tier_15_percent",
+    "test_calculate_bulk_discount_tier_10_percent",
+    "test_calculate_bulk_discount_negative_quantity_raises"
+  ],
+  "reference_solution": {
+    "file": "calculator.py",
+    "description": "Implement calculate_bulk_discount function with quantity tier checks and input validation."
+  },
+  "repo_id": "demo/calculator"
+}

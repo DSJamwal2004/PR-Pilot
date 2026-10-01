@@ -1,0 +1,23 @@
+{
+  "benchmark_id": "BM-003",
+  "category": "multi_file_feature",
+  "difficulty": "MEDIUM",
+  "repository_template": "evaluation/templates/bm003_multi_file",
+  "issue_title": "Add multi-currency total calculation to invoice module",
+  "issue_body": "Please add compute_total_in_currency(items: list[float], target_currency: str = 'USD') -> float to InvoiceCalculator in invoice.py by integrating ExchangeRateService from currency.py. The method should compute the USD total including 5% tax and convert it to the requested currency using ExchangeRateService.convert. Unsupported currencies must raise ValueError.",
+  "issue_number": 3,
+  "expected_behavior": "InvoiceCalculator.compute_total_in_currency correctly converts tax-inclusive invoice totals to target currencies using ExchangeRateService.",
+  "relevant_files": [
+    "currency.py",
+    "invoice.py"
+  ],
+  "expected_tests": [
+    "test_invoice_compute_total_in_currency_eur",
+    "test_invoice_compute_total_unsupported_currency"
+  ],
+  "reference_solution": {
+    "file": "invoice.py",
+    "description": "Integrate ExchangeRateService from currency.py into InvoiceCalculator.compute_total_in_currency."
+  },
+  "repo_id": "demo/invoice"
+}

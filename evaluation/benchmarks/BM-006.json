@@ -1,0 +1,26 @@
+{
+  "benchmark_id": "BM-006",
+  "category": "validation",
+  "difficulty": "LOW",
+  "repository_template": "evaluation/templates/bm006_validation",
+  "issue_title": "Enforce strict input validation on username and age in validate_registration",
+  "issue_body": "In account.py, validate_registration currently only checks email formatting and allows invalid usernames and out-of-range ages. Please update validate_registration to enforce: 1) username must be alphanumeric and between 3 and 20 characters inclusive, raising ValueError('Username must be alphanumeric and between 3 and 20 characters'); 2) age must be between 13 and 120 inclusive, raising ValueError('Age must be between 13 and 120').",
+  "issue_number": 6,
+  "expected_behavior": "validate_registration rejects usernames failing alphanumeric/length bounds and ages outside [13, 120] with specified ValueError exceptions.",
+  "relevant_files": [
+    "account.py"
+  ],
+  "expected_tests": [
+    "test_registration_valid",
+    "test_registration_invalid_email",
+    "test_registration_short_username",
+    "test_registration_special_char_username",
+    "test_registration_underage",
+    "test_registration_overage"
+  ],
+  "reference_solution": {
+    "file": "account.py",
+    "description": "Add alphanumeric length checks for username and bounds checks for age."
+  },
+  "repo_id": "demo/account"
+}

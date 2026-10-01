@@ -1,0 +1,23 @@
+{
+  "benchmark_id": "BM-001",
+  "category": "bug_fix",
+  "difficulty": "LOW",
+  "repository_template": "tests/demo_repo",
+  "issue_title": "Fix calculate_discount addition defect in calculator.py",
+  "issue_body": "The calculate_discount function adds discount instead of subtracting.",
+  "issue_number": 1,
+  "expected_behavior": "calculate_discount subtracts discount percentage from original price.",
+  "relevant_files": [
+    "calculator.py"
+  ],
+  "expected_tests": [
+    "test_calculate_discount_standard",
+    "test_calculate_discount_full"
+  ],
+  "reference_solution": {
+    "file": "calculator.py",
+    "description": "Change '+' to '-' in calculate_discount formula: return price - (price * (discount_percent / 100.0))",
+    "expected_patch": "return price - (price * (discount_percent / 100.0))"
+  },
+  "repo_id": "demo/calculator"
+}

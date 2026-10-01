@@ -48,6 +48,7 @@ class Worker:
         clock: Clock = default_clock,
         workspace_manager: Any | None = None,
         tool_gateway: Any | None = None,
+        llm_gateway: Any | None = None,
         task_repo: Any | None = None,
         repo_repo: Any | None = None,
         git_manager: Any | None = None,
@@ -62,6 +63,7 @@ class Worker:
         self.clock = clock
         self.workspace_manager = workspace_manager
         self.tool_gateway = tool_gateway
+        self.llm_gateway = llm_gateway
         self.task_repo = task_repo
         self.repo_repo = repo_repo
         self.git_manager = git_manager
@@ -187,6 +189,7 @@ class Worker:
                     "task_id": run.task_id,
                     "workspace_manager": self.workspace_manager,
                     "tool_gateway": self.tool_gateway,
+                    "llm_gateway": self.llm_gateway,
                     "task_repo": self.task_repo,
                     "repo_repo": self.repo_repo,
                     "git_manager": self.git_manager,

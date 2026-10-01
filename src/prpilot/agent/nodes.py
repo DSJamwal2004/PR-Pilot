@@ -138,41 +138,41 @@ async def gate_plan(state: AgentState, config: RunnableConfig | None = None) -> 
 
 
 async def implement(state: AgentState, config: RunnableConfig | None = None) -> dict[str, Any]:
-    """Implement node: apply file modifications via MCP ToolGateway and sync sandbox view."""
+    """Implement node: apply file modifications via LLMGateway and sync sandbox view."""
     configurable = (config or {}).get("configurable", {})
     tool_gateway: ToolGateway | None = configurable.get("tool_gateway")
     workspace_manager: WorkspaceManager | None = configurable.get("workspace_manager")
+    llm_gateway = configurable.get("llm_gateway")
     run_id = state.get("run_id")
 
     iteration = state.get("iteration", 0)
     change_id = uuid.uuid4()
 
-    if tool_gateway and workspace_manager and run_id:
+    if tool_gateway and workspace_manager and run_id and llm_gateway:
         repo_path = workspace_manager.get_repo_path(run_id)
         context = ToolContext(run_id=str(run_id), workspace_root=str(repo_path))
 
-        calc_file = repo_path / "calculator.py"
-        if calc_file.exists():
-            if iteration == 0 and state.get("simulate_first_failure"):
-                pass
-            else:
-                read_res = await tool_gateway.invoke(
-                    Principal.LLM_AGENT, "fs.read_file", {"path": "calculator.py"}, context
-                )
-                if read_res.ok and isinstance(read_res.data, str):
-                    original_code = read_res.data
-                    fixed_code = original_code.replace(
-                        "return price + (price * (discount_percent / 100.0))",
-                        "return price - (price * (discount_percent / 100.0))",
-                    )
-                    await tool_gateway.invoke(
-                        Principal.LLM_AGENT,
-                        "fs.edit_file",
-                        {"path": "calculator.py", "content": fixed_code},
-                        context,
-                    )
+        if iteration == 0 and state.get("simulate_first_failure"):
+            workspace_manager.sync_sandbox_view(run_id)
+            return {"current_change_id": change_id}
+
+        issue_ref = state.get("issue_ref") or {}
+        title = str(issue_ref.get("title") or "")
+        body = str(issue_ref.get("body") or "")
+
+        result = await llm_gateway.generate_implementation(
+            issue_title=title,
+            issue_body=body,
+            tool_gateway=tool_gateway,
+            context=context,
+        )
+
+        state_updates: dict[str, Any] = {"current_change_id": change_id}
+        if isinstance(result, dict):
+            state_updates["llm_metrics"] = result
 
         workspace_manager.sync_sandbox_view(run_id)
+        return state_updates
 
     return {"current_change_id": change_id}
 

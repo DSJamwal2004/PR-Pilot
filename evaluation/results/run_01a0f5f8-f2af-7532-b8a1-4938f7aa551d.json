@@ -1,0 +1,59 @@
+{
+  "benchmark_id": "BM-008",
+  "run_id": "01a0f5f8-f2af-7532-b8a1-4938f7aa551d",
+  "task_id": "01a0f5f8-f2ab-7223-8da1-6ed00320918c",
+  "completion_status": "succeeded",
+  "success": false,
+  "tests_before": 3,
+  "tests_after": 4,
+  "expected_tests_passed": true,
+  "total_tests_passed": 4,
+  "correct_files_changed": false,
+  "unnecessary_files_changed": [],
+  "diff_size": 15,
+  "iterations_used": 0,
+  "tool_calls": 3,
+  "sandbox_executions": 1,
+  "escalation_occurred": false,
+  "human_intervention_required": false,
+  "pr_creation_success": true,
+  "duration_seconds": 1.458101749420166,
+  "failure_category": "test_failure",
+  "final_agent_state": {
+    "run_id": "01a0f5f8-f2af-7532-b8a1-4938f7aa551d",
+    "task_id": "01a0f5f8-f2ab-7223-8da1-6ed00320918c",
+    "repo_id": "demo/cart",
+    "base_sha": null,
+    "issue_ref": {
+      "title": "Eliminate rounding discrepancies between Cart and Checkout modules",
+      "body": "In cart.py, calculate_discounted_total prematurely rounds individual discounted item prices before summing, which causes a 1-cent mismatch with checkout.py for fractional cent discounts. Please update cart.py and checkout.py so that both sum the unrounded discounted line values and round only the final total to 2 decimal places, ensuring full consistency across tests.",
+      "issue_number": 8
+    },
+    "understanding": {
+      "task_type": "feature",
+      "ambiguity": "none",
+      "problem_statement": "Eliminate rounding discrepancies between Cart and Checkout modules"
+    },
+    "repo_profile": {
+      "supported": true,
+      "language": "python",
+      "framework": "pytest",
+      "context_tokens": 456
+    },
+    "context_pack_id": "47b25612-ecb6-4935-ac31-769ce6a16503",
+    "plan_id": "afe32398-e313-4243-8e05-9b5424a4a749",
+    "risk_level": "LOW",
+    "iteration": 0,
+    "max_iterations": 3,
+    "current_change_id": "e837203a-0392-4943-bf73-43bc1e18b209",
+    "last_test_run_id": "e0d5b047-4fd9-430a-8e79-bc83a2e92abf",
+    "failure_summary": null,
+    "review": {
+      "sensitive": false
+    },
+    "commit_sha": "c9777c0ca78a3dfd0066165a451a3da7645b166b",
+    "branch_name": "pr-pilot/issue-8-01a0f5f8",
+    "pr_number": 1
+  },
+  "timestamp": "2026-10-01T05:38:52.071414+00:00"
+}

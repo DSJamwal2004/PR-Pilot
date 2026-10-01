@@ -1,0 +1,26 @@
+{
+  "benchmark_id": "BM-005",
+  "category": "refactoring",
+  "difficulty": "MEDIUM",
+  "repository_template": "evaluation/templates/bm005_refactor",
+  "issue_title": "Refactor PricingEngine to decouple holiday and loyalty discount calculations",
+  "issue_body": "In pricing.py, calculate_final_price contains nested inline discount logic. Please refactor PricingEngine by extracting helper methods '_apply_holiday_discount(price: float, is_holiday: bool) -> float' and '_apply_loyalty_discount(price: float, loyalty_tier: str) -> float' to improve modularity and testability. Ensure all existing tests continue to pass with zero behavioral regressions.",
+  "issue_number": 5,
+  "expected_behavior": "PricingEngine is refactored into modular discount helpers while preserving 100% of existing pricing behavior across all test cases.",
+  "relevant_files": [
+    "pricing.py"
+  ],
+  "expected_tests": [
+    "test_pricing_standard",
+    "test_pricing_holiday_only",
+    "test_pricing_loyalty_gold",
+    "test_pricing_holiday_and_gold",
+    "test_pricing_negative_price_raises",
+    "test_pricing_invalid_tier_raises"
+  ],
+  "reference_solution": {
+    "file": "pricing.py",
+    "description": "Extract _apply_holiday_discount and _apply_loyalty_discount helper methods while maintaining identical calculations."
+  },
+  "repo_id": "demo/pricing"
+}

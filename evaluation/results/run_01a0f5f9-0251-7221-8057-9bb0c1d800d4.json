@@ -1,0 +1,59 @@
+{
+  "benchmark_id": "BM-009",
+  "run_id": "01a0f5f9-0251-7221-8057-9bb0c1d800d4",
+  "task_id": "01a0f5f9-024c-7353-8e45-ad39fffdcad5",
+  "completion_status": "succeeded",
+  "success": true,
+  "tests_before": 3,
+  "tests_after": 6,
+  "expected_tests_passed": true,
+  "total_tests_passed": 6,
+  "correct_files_changed": true,
+  "unnecessary_files_changed": [],
+  "diff_size": 28,
+  "iterations_used": 0,
+  "tool_calls": 3,
+  "sandbox_executions": 1,
+  "escalation_occurred": false,
+  "human_intervention_required": false,
+  "pr_creation_success": true,
+  "duration_seconds": 1.3416516780853271,
+  "failure_category": null,
+  "final_agent_state": {
+    "run_id": "01a0f5f9-0251-7221-8057-9bb0c1d800d4",
+    "task_id": "01a0f5f9-024c-7353-8e45-ad39fffdcad5",
+    "repo_id": "demo/stats",
+    "base_sha": null,
+    "issue_ref": {
+      "title": "Handle empty datasets and None elements in calculate_mean and calculate_median",
+      "body": "In stats.py, calculate_mean and calculate_median crash with unhandled ZeroDivisionError when passed an empty list, and crash with generic TypeError when a list contains None. Please add defensive guards: 1) if values is empty, raise ValueError('Dataset cannot be empty'); 2) if any element in values is None or not a float/int, raise TypeError('All elements must be numeric').",
+      "issue_number": 9
+    },
+    "understanding": {
+      "task_type": "feature",
+      "ambiguity": "none",
+      "problem_statement": "Handle empty datasets and None elements in calculate_mean and calculate_median"
+    },
+    "repo_profile": {
+      "supported": true,
+      "language": "python",
+      "framework": "pytest",
+      "context_tokens": 413
+    },
+    "context_pack_id": "4ddb0c11-b512-4975-ad44-f41c5b104809",
+    "plan_id": "49155968-3b2b-4102-88c2-99a446c4f4a3",
+    "risk_level": "LOW",
+    "iteration": 0,
+    "max_iterations": 3,
+    "current_change_id": "241371c0-f6f7-4eef-8798-039a592c918e",
+    "last_test_run_id": "19a174a9-6496-407c-b1d9-d9fb47e3bcde",
+    "failure_summary": null,
+    "review": {
+      "sensitive": false
+    },
+    "commit_sha": "df2c3e23525ad019f55f4fdec8a865a079381e4a",
+    "branch_name": "pr-pilot/issue-9-01a0f5f9",
+    "pr_number": 1
+  },
+  "timestamp": "2026-10-01T05:38:55.916312+00:00"
+}

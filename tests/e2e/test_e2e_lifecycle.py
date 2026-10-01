@@ -37,6 +37,7 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from prpilot.agent.llm import LLMGateway
 from prpilot.core.config import Settings
 from prpilot.db.models.agent_run import RunStatus
 from prpilot.db.models.job import Job, JobKind, JobStatus
@@ -56,6 +57,7 @@ async def test_e2e_direct_api_task_lifecycle(
     demo_repo_source: Path,
     e2e_workspace_manager: WorkspaceManager,
     e2e_tool_gateway: ToolGateway,
+    e2e_llm_gateway: LLMGateway,
     e2e_graph_app: object,
     seed_run_workspace: Callable[[UUID, Path], Path],
 ) -> None:
@@ -108,6 +110,7 @@ async def test_e2e_direct_api_task_lifecycle(
         worker_id="test-e2e-worker-1",
         workspace_manager=e2e_workspace_manager,
         tool_gateway=e2e_tool_gateway,
+        llm_gateway=e2e_llm_gateway,
         task_repo=task_repo,
     )
 
@@ -155,6 +158,7 @@ async def test_e2e_webhook_to_worker_lifecycle(
     demo_repo_source: Path,
     e2e_workspace_manager: WorkspaceManager,
     e2e_tool_gateway: ToolGateway,
+    e2e_llm_gateway: LLMGateway,
     e2e_graph_app: object,
     seed_run_workspace: Callable[[UUID, Path], Path],
     monkeypatch: pytest.MonkeyPatch,
@@ -248,6 +252,7 @@ async def test_e2e_webhook_to_worker_lifecycle(
         worker_id="test-e2e-worker-webhook",
         workspace_manager=e2e_workspace_manager,
         tool_gateway=e2e_tool_gateway,
+        llm_gateway=e2e_llm_gateway,
         task_repo=task_repo,
     )
 

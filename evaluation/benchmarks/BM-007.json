@@ -1,0 +1,24 @@
+{
+  "benchmark_id": "BM-007",
+  "category": "test_correction",
+  "difficulty": "LOW",
+  "repository_template": "evaluation/templates/bm007_test_addition",
+  "issue_title": "Update outdated cancellation fee assertion and add edge case test in test_billing.py",
+  "issue_body": "In test_billing.py, test_cancellation_fee_within_grace_period fails because it asserts an outdated fee of 10.0 instead of 0.0 (per the 3-day grace period policy in billing.py). Please update test_cancellation_fee_within_grace_period to assert 0.0, and add a new test 'test_cancellation_fee_negative_days_raises' verifying ValueError('Days active cannot be negative').",
+  "issue_number": 7,
+  "expected_behavior": "test_billing.py accurately reflects the 0.0 cancellation fee grace period policy and covers negative days validation.",
+  "relevant_files": [
+    "test_billing.py"
+  ],
+  "expected_tests": [
+    "test_cancellation_fee_standard",
+    "test_cancellation_fee_within_grace_period",
+    "test_cancellation_fee_negative_price_raises",
+    "test_cancellation_fee_negative_days_raises"
+  ],
+  "reference_solution": {
+    "file": "test_billing.py",
+    "description": "Fix outdated grace period fee assertion to 0.0 and add negative days validation test."
+  },
+  "repo_id": "demo/billing"
+}

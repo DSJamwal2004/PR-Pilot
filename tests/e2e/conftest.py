@@ -8,6 +8,7 @@ from uuid import UUID
 import pytest
 from langgraph.checkpoint.memory import MemorySaver
 
+from evaluation.fake_llm import DeterministicBenchmarkGateway
 from prpilot.agent.workflow import create_agent_workflow
 from prpilot.git.workspace import WorkspaceManager
 from prpilot.mcp import create_default_tool_gateway
@@ -34,6 +35,12 @@ def e2e_workspace_manager(tmp_path: Path) -> WorkspaceManager:
 def e2e_tool_gateway() -> ToolGateway:
     """Return a configured ToolGateway with standard tools registered."""
     return create_default_tool_gateway()
+
+
+@pytest.fixture
+def e2e_llm_gateway() -> DeterministicBenchmarkGateway:
+    """Return a deterministic LLMGateway for e2e testing."""
+    return DeterministicBenchmarkGateway()
 
 
 @pytest.fixture

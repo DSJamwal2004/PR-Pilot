@@ -1,0 +1,15 @@
+benchmark_id,run_id,task_id,completion_status,success,tests_before,tests_after,expected_tests_passed,total_tests_passed,correct_files_changed,unnecessary_files_count,diff_size,iterations_used,tool_calls,sandbox_executions,escalation_occurred,human_intervention_required,pr_creation_success,duration_seconds,failure_category,timestamp
+BM-001,01a0f5f8-775d-7d92-a5c1-594e5f7e1ef7,01a0f5f8-775a-7463-a436-43161d327091,succeeded,True,3,5,True,5,True,0,2,0,3,1,False,False,True,1.28,,2026-10-01T05:38:24.386891+00:00
+BM-002,01a0f5f8-9624-77f0-b307-4fd98e8ffc49,01a0f5f8-9621-75c2-b134-24b9ba509c65,succeeded,True,5,8,True,8,True,0,14,0,3,1,False,False,True,1.34,,2026-10-01T05:38:28.485089+00:00
+BM-003,01a0f5f8-a627-7d80-b481-809939577438,01a0f5f8-a623-7ea3-85ca-7f43848b174d,succeeded,False,3,5,True,5,False,0,9,0,3,1,False,False,True,1.24,test_failure,2026-10-01T05:38:32.285431+00:00
+BM-004,01a0f5f8-b500-7d13-9819-600b614bde17,01a0f5f8-b4fc-75e3-b502-0487b29cc8c8,succeeded,True,5,5,True,5,True,0,4,0,3,1,False,False,True,1.46,,2026-10-01T05:38:36.305663+00:00
+BM-005,01a0f5f8-c4b9-7ea2-a6e1-d50e2ec6f4cf,01a0f5f8-c4b4-79d1-8dd9-d1d31b759621,succeeded,True,6,6,True,6,True,0,37,0,3,1,False,False,True,1.35,,2026-10-01T05:38:40.035887+00:00
+BM-006,01a0f5f8-d347-7e60-a945-281702f8a92f,01a0f5f8-d343-76b3-8bdd-deba7e7b6abf,succeeded,True,2,6,True,6,True,0,19,0,3,1,False,False,True,1.51,,2026-10-01T05:38:44.192159+00:00
+BM-007,01a0f5f8-e384-7343-afd4-5113eae09977,01a0f5f8-e380-7361-949a-49b1e6892674,succeeded,True,2,4,True,4,True,0,8,0,3,1,False,False,True,1.34,,2026-10-01T05:38:48.070231+00:00
+BM-008,01a0f5f8-f2af-7532-b8a1-4938f7aa551d,01a0f5f8-f2ab-7223-8da1-6ed00320918c,succeeded,False,3,4,True,4,False,0,15,0,3,1,False,False,True,1.46,test_failure,2026-10-01T05:38:52.071414+00:00
+BM-009,01a0f5f9-0251-7221-8057-9bb0c1d800d4,01a0f5f9-024c-7353-8e45-ad39fffdcad5,succeeded,True,3,6,True,6,True,0,28,0,3,1,False,False,True,1.34,,2026-10-01T05:38:55.916312+00:00
+BM-010,01a0f5f9-114f-7e41-b7bc-1686219ed762,01a0f5f9-114b-72a0-b4b7-c401293c052b,succeeded,True,2,4,True,4,True,0,14,0,3,1,False,True,True,0.04,,2026-10-01T05:38:59.612054+00:00
+BM-001,01a0f629-009e-7df0-8adf-4a5fa62b9962,01a0f629-009b-7832-b197-645f4095f025,escalated,False,3,3,False,3,True,0,38,3,9,3,True,False,False,3.86,Escalated: Maximum iterations reached without resolving test failures,2026-10-01T06:31:23.607979+00:00
+BM-001,01a0f62a-0b25-7ac3-9f83-bd0d8de17873,01a0f62a-0b22-77f3-b3b1-c2a6a7fa87e4,succeeded,True,3,5,True,5,True,0,5,0,3,1,False,False,True,2.16,,2026-10-01T06:32:30.060211+00:00
+BM-001,01a0f6d7-9c22-7300-89ce-f311b120a8ea,01a0f6d7-9c1e-71f0-ad05-136117f16ab6,escalated,False,3,2,False,2,True,0,31,3,9,3,True,False,False,28.42,Escalated: Maximum iterations reached without resolving test failures,2026-10-01T09:42:37.505864+00:00
+BM-001,01a0f6da-6385-7990-88db-14a4b6e1c19c,01a0f6da-6381-75e1-9415-e7de6d9e067d,escalated,False,3,2,False,2,True,0,34,3,10,3,True,False,False,47.96,Escalated: Maximum iterations reached without resolving test failures,2026-10-01T09:45:52.494207+00:00

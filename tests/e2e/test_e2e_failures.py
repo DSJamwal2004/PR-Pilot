@@ -11,6 +11,7 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from prpilot.agent.llm import LLMGateway
 from prpilot.core.errors import RepositoryNotFoundError
 from prpilot.core.ids import generate_uuid
 from prpilot.core.time import MockClock
@@ -118,6 +119,7 @@ async def test_failure_iteration_and_escalation(
     demo_repo_source: Path,
     e2e_workspace_manager: WorkspaceManager,
     e2e_tool_gateway: ToolGateway,
+    e2e_llm_gateway: LLMGateway,
     e2e_graph_app: object,
     seed_run_workspace: Callable[[UUID, Path], Path],
 ) -> None:
@@ -163,6 +165,7 @@ async def test_failure_iteration_and_escalation(
         worker_id="test-worker-escalate",
         workspace_manager=e2e_workspace_manager,
         tool_gateway=e2e_tool_gateway,
+        llm_gateway=e2e_llm_gateway,
         task_repo=task_repo,
     )
 
