@@ -78,23 +78,31 @@ COMPLETE
   - 1 human approval pause observed and handled for BM-010 security task.
   - Generated `evaluation/results/summary.csv`, per-run JSON records, and consolidated report at `evaluation/reports/aggregate_report.md`.
 - **Evaluation Stage:** Updated `tests/test_evaluation.py` to validate schemas across all 10 benchmark cases.
-- **Evaluation Stage (LLM Integrity):** Migrated live LLM provider from failed Agent Router to Google Gemini API via `LiveGeminiGateway` in `src/prpilot/agent/llm.py`:
+- **Evaluation Stage (LLM Integrity):** Migrated live LLM provider to Google Gemini API via `LiveGeminiGateway` in `src/prpilot/agent/llm.py`:
   - Uses `gemini-3.5-flash` with exponential backoff on 429/503.
-  - Secret isolation: `GEMINI_API_KEY` read strictly from environment (`.env` gitignored); no keys exposed or committed.
+  - Secret isolation: `GEMINI_API_KEY` read strictly from environment (`.env` gitignored); zero keys exposed or committed.
   - Added test suite `tests/agent/test_gemini_gateway.py` (7 tests, all passing).
-  - Executed genuine live BM-001 benchmark (`01a0f6da-6385-7990-88db-14a4b6e1c19c`): 10 tool calls, 3 sandbox executions, 1371 Gemini tokens, genuine test failure caught and safely escalated.
+  - Executed full 10-case live Gemini benchmark baseline suite (`BM-001` through `BM-010`) with zero simulation.
+  - Generated dedicated live evaluation artifacts: `evaluation/results/live_summary.csv`, `evaluation/results/live_run_*.json`, and `evaluation/reports/live_aggregate_report.md`.
+  - Preserved deterministic baseline in `evaluation/results/summary.csv` and `evaluation/reports/aggregate_report.md`.
+  - Conducted provider rate-limit audit: confirmed HTTP 429 quota exhaustion (20 req/day free-tier limit on `gemini-3.5-flash`, ~8 hours retry delay).
+  - Classified baseline into distinct cohorts: MODEL-EXECUTED (BM-001 to BM-004, 17,357 tokens, 40 tool calls, 4 escalations, 0% merged regressions) and PROVIDER-BLOCKED (BM-005 to BM-010, blocked at implement node by HTTP 429).
+  - Generated continuation evaluation artifacts: `evaluation/results/live_continuation_summary.csv`, `evaluation/results/live_continuation_run_*.json`, and `evaluation/reports/live_continuation_report.md`.
+  - Documented dual-view metrics (VIEW A: Overall Suite, VIEW B: Model-Executed Subset) in `docs/EVALUATION_RESULTS.md`, `docs/EVALUATION_REVIEW.md`, and `docs/EVALUATION_INTEGRITY_AUDIT.md`.
+
 
 ## Verification Results
 - `uv run ruff check .`: Passed (0 errors).
-- `uv run ruff format --check .`: Passed (0 unformatted files).
-- `uv run mypy src`: Passed (0 issues in 76 source files).
+- `uv run ruff format --check .`: Passed (210 files checked, 0 unformatted).
+- `uv run mypy --strict src/ evaluation/`: Passed (0 issues in 103 source files).
 - `uv run lint-imports`: Passed (3 kept, 0 broken).
-- `uv run pytest tests/agent/test_gemini_gateway.py`: Passed (7 passed in 0.74s).
+- `uv run pytest`: Passed (133 passed, 1 skipped in 54.70s across unit, sandbox, and E2E suites).
 
 ## Current Milestone
-- LIVE LLM PROVIDER SWITCH & EVALUATION INTEGRITY VERIFICATION (COMPLETE)
+- CAPSTONE FINALIZATION / READY FOR DEFENSE
 
 ## Next Milestone
 - Capstone Defense & Final Demonstration
+
 
 

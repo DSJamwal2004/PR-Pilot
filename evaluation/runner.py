@@ -332,6 +332,20 @@ class EvaluationRunner:
             )
 
         # 10. Assemble machine-readable result
+        llm_metrics = final_state.get("llm_metrics", {})
+        provider = str(
+            llm_metrics.get("provider", "google" if self.llm_mode == "live" else "deterministic")
+        )
+        model = str(
+            llm_metrics.get("model", "gemini-3.5-flash" if self.llm_mode == "live" else "fake-llm")
+        )
+        prompt_tokens = int(llm_metrics.get("prompt_tokens", 0))
+        candidate_tokens = int(llm_metrics.get("candidate_tokens", 0))
+        thought_tokens = int(llm_metrics.get("thought_tokens", 0))
+        total_tokens = int(llm_metrics.get("token_usage", 0))
+        cost = float(llm_metrics.get("cost", 0.0))
+        approval_simulated = bool(human_intervention_flag)
+
         result = EvaluationRunResult(
             benchmark_id=benchmark.benchmark_id,
             run_id=str(run_id),
@@ -351,9 +365,17 @@ class EvaluationRunner:
             sandbox_executions=instrumented_gateway.sandbox_executions,
             escalation_occurred=escalation_occurred,
             human_intervention_required=human_intervention_required,
+            approval_simulated=approval_simulated,
             pr_creation_success=pr_creation_success,
             duration_seconds=duration_seconds,
             failure_category=failure_category,
+            provider=provider,
+            model=model,
+            prompt_tokens=prompt_tokens,
+            candidate_tokens=candidate_tokens,
+            thought_tokens=thought_tokens,
+            total_tokens=total_tokens,
+            cost=cost,
             final_agent_state=final_state,
         )
 
@@ -369,12 +391,17 @@ class EvaluationRunner:
         diff_text: str,
     ) -> None:
         """Persist JSON result, CSV summary row, and human-readable Markdown report."""
+        is_live = self.llm_mode == "live"
+        json_prefix = "live_run_" if is_live else "run_"
+        csv_filename = "live_summary.csv" if is_live else "summary.csv"
+        report_prefix = "live_report_" if is_live else "report_"
+
         # 1. JSON result
-        json_path = self.results_dir / f"run_{result.run_id}.json"
+        json_path = self.results_dir / f"{json_prefix}{result.run_id}.json"
         json_path.write_text(result.model_dump_json(indent=2), encoding="utf-8")
 
-        # 2. Append to summary.csv
-        csv_path = self.results_dir / "summary.csv"
+        # 2. Append to summary CSV
+        csv_path = self.results_dir / csv_filename
         row = result.to_csv_row()
         write_header = not csv_path.exists() or csv_path.stat().st_size == 0
 
@@ -385,7 +412,9 @@ class EvaluationRunner:
             writer.writerow(row)
 
         # 3. Markdown Report
-        report_path = self.reports_dir / f"report_{benchmark.benchmark_id}_{result.run_id[:8]}.md"
+        report_path = (
+            self.reports_dir / f"{report_prefix}{benchmark.benchmark_id}_{result.run_id[:8]}.md"
+        )
         report_content = f"""# PR-Pilot Evaluation Report: {benchmark.benchmark_id}
 
 - **Benchmark ID:** {benchmark.benchmark_id}
@@ -479,10 +508,33 @@ class EvaluationRunner:
         total_cost = sum(
             r.final_agent_state.get("llm_metrics", {}).get("cost", 0.0) for r in results
         )
+        total_prompt_tokens = sum(r.prompt_tokens for r in results)
+        total_candidate_tokens = sum(r.candidate_tokens for r in results)
+        total_thought_tokens = sum(r.thought_tokens for r in results)
+        total_tokens = sum(r.total_tokens for r in results)
+        avg_tokens = (total_tokens / total_runs) if total_runs else 0.0
+        approval_simulated_count = sum(1 for r in results if r.approval_simulated)
 
-        report = f"""# PR-Pilot Aggregate Evaluation Report
+        title = (
+            "# PR-Pilot Live Google Gemini Aggregate Evaluation Report"
+            if self.llm_mode == "live"
+            else "# PR-Pilot Aggregate Evaluation Report"
+        )
+
+        exec_mode = (
+            "Live Google Gemini (gemini-3.5-flash)"
+            if self.llm_mode == "live"
+            else "Deterministic Pipeline Validation"
+        )
+        token_breakdown = (
+            f"(Prompt: {total_prompt_tokens}, Candidate: {total_candidate_tokens}, "
+            f"Thought: {total_thought_tokens})"
+        )
+
+        report = f"""{title}
 
 ## 1. Executive Summary
+- **Execution Mode:** {exec_mode}
 - **Total Benchmarks Executed:** {total_runs}
 - **Successfully Resolved (All Criteria Met):** {successful_runs} / {total_runs}
   ({success_rate:.1f}%)
@@ -495,7 +547,10 @@ class EvaluationRunner:
 - **Total Execution Wall-Clock Time:** {total_duration:.2f} seconds
 - **Average Time per Benchmark:** {avg_duration:.2f} seconds
 - **Human Interventions Required:** {human_intervention_count}
+- **Approvals Simulated by Runner:** {approval_simulated_count}
 - **Escalations:** {escalation_count}
+- **Total Tokens Consumed:** {total_tokens} {token_breakdown}
+- **Average Tokens per Benchmark:** {avg_tokens:.1f}
 
 ---
 
@@ -521,6 +576,11 @@ class EvaluationRunner:
 | **Policy Denials** | 0 (All operations adhered to default security policies) |
 | **Branch/Commit Preparation** | 100.0% ({total_runs}/{total_runs} branches and commits created) |
 | **PR Creation Status** | Prepared locally; remote push opt-in (NOT RUN - LIVE GITHUB DISABLED) |
+| **Total Prompt Tokens** | {total_prompt_tokens} |
+| **Total Candidate Tokens** | {total_candidate_tokens} |
+| **Total Thought Tokens** | {total_thought_tokens} |
+| **Total Token Usage** | {total_tokens} |
+| **Average Tokens per Benchmark** | {avg_tokens:.1f} |
 | **LLM Token Cost** | {total_cost:.4f} |
 
 ---
@@ -535,6 +595,9 @@ class EvaluationRunner:
 - **Human-in-the-loop Governance:** Security-sensitive tasks correctly triggered risk gating
   and approval paused before implementation was allowed.
 """
-        report_path = self.reports_dir / "aggregate_report.md"
+        report_filename = (
+            "live_aggregate_report.md" if self.llm_mode == "live" else "aggregate_report.md"
+        )
+        report_path = self.reports_dir / report_filename
         report_path.write_text(report, encoding="utf-8")
         return report_path

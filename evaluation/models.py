@@ -64,6 +64,14 @@ class EvaluationRunResult(BaseModel):
     pr_creation_success: bool = False
     duration_seconds: float = 0.0
     failure_category: str | None = None
+    provider: str = "deterministic"
+    model: str = "fake-llm"
+    prompt_tokens: int = 0
+    candidate_tokens: int = 0
+    thought_tokens: int = 0
+    total_tokens: int = 0
+    cost: float = 0.0
+    approval_simulated: bool = False
     final_agent_state: dict[str, Any] = Field(default_factory=dict)
     timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
@@ -74,6 +82,8 @@ class EvaluationRunResult(BaseModel):
             "benchmark_id": self.benchmark_id,
             "run_id": self.run_id,
             "task_id": self.task_id,
+            "provider": self.provider,
+            "model": self.model,
             "completion_status": self.completion_status,
             "success": self.success,
             "tests_before": self.tests_before if self.tests_before is not None else "",
@@ -88,8 +98,14 @@ class EvaluationRunResult(BaseModel):
             "sandbox_executions": self.sandbox_executions,
             "escalation_occurred": self.escalation_occurred,
             "human_intervention_required": self.human_intervention_required,
+            "approval_simulated": self.approval_simulated,
             "pr_creation_success": self.pr_creation_success,
             "duration_seconds": round(self.duration_seconds, 2),
+            "prompt_tokens": self.prompt_tokens,
+            "candidate_tokens": self.candidate_tokens,
+            "thought_tokens": self.thought_tokens,
+            "total_tokens": self.total_tokens,
+            "cost": self.cost,
             "failure_category": self.failure_category or "",
             "timestamp": self.timestamp,
         }

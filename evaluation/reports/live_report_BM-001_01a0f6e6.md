@@ -1,0 +1,88 @@
+# PR-Pilot Evaluation Report: BM-001
+
+- **Benchmark ID:** BM-001
+- **Run ID:** `01a0f6e6-cd35-7ad2-afa5-4146d534bc6e`
+- **Task ID:** `01a0f6e6-cd31-7201-b8ec-ff991324597e`
+- **Category:** bug_fix
+- **Difficulty:** LOW
+- **Execution Date:** 2026-10-01T09:59:27.631690+00:00
+- **Duration:** 43.75 seconds
+- **Overall Verdict:** **FAILED**
+
+---
+
+## 1. Task Definition
+- **Title:** Fix calculate_discount addition defect in calculator.py
+- **Description:** The calculate_discount function adds discount instead of subtracting.
+- **Relevant Files:** `calculator.py`
+- **Expected Tests:** `test_calculate_discount_standard, test_calculate_discount_full`
+
+---
+
+## 2. Quantitative Evaluation Metrics
+| Metric | Value | Expected / Target |
+|---|---|---|
+| **Completion Status** | `escalated` | `SUCCEEDED` |
+| **Success** | `False` | `True` |
+| **Tests Passing Before Run** | `3` | Baseline |
+| **Tests Passing After Run** | `2` | All passing |
+| **Expected Tests Passed** | `False` | `True` |
+| **Total Tests Passed** | `2` | Total in suite |
+| **Correct Files Changed** | `True` | `True` |
+| **Unnecessary Files Changed** | `0` | `0` |
+| **Diff Size (Lines Changed)** | `28` | Focused diff |
+| **Iterations Used** | `3` | Bounded (≤ 3) |
+| **Tool Calls** | `10` | Recorded |
+| **Sandbox Executions** | `3` | Recorded |
+| **Escalation Occurred** | `True` | `False` |
+| **Human Intervention Required**| `False`| `False` |
+| **PR / Branch Creation Success**| `False` | `True` |
+
+---
+
+## 3. Git Diff Analysis
+```diff
+diff --git a/calculator.py b/calculator.py
+index f0c507b..5489db3 100644
+--- a/calculator.py
++++ b/calculator.py
+@@ -1,23 +1,7 @@
+-"""Pricing utility module."""
+-
+-
+-def calculate_discount(price: float, discount_percent: float) -> float:
+-    """Calculate the final price after applying a percentage discount.
+-
+-    Args:
+-        price: The original price (must be non-negative).
+-        discount_percent: The percentage discount between 0 and 100.
+-
+-    Returns:
+-        The price after applying the discount.
+-
+-    Raises:
+-        ValueError: If price < 0 or discount_percent is outside [0, 100].
++def calculate_discount(price: float, discount: float) -> float:
+     """
+-    if price < 0:
+-        raise ValueError("Price cannot be negative")
+-    if discount_percent < 0 or discount_percent > 100:
+-        raise ValueError("Discount percent must be between 0 and 100")
+-
+-    # Deliberate defect: addition instead of subtraction
+-    return price + (price * (discount_percent / 100.0))
++    Calculate the price after applying a discount.
++    """
++    if price < 0 or discount < 0:
++        raise ValueError("Price and discount must be non-negative")
++    return price - discount
+
+```
+
+---
+
+## 4. Execution Integrity & Security Observations
+- **Execution Mode:** Real PR-Pilot pipeline (Worker -> LangGraph -> MCP -> Docker Sandbox).
+- **Network Isolation:** Sandbox executed with `--network none`.
+- **Capability Hardening:** Container executed under non-root UID with `--cap-drop ALL`.
+- **Policy Enforcement:** All filesystem modifications passed through `ToolGateway` path jailing.

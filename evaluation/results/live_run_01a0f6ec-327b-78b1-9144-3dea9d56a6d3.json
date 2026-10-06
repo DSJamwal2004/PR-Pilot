@@ -1,0 +1,59 @@
+{
+  "benchmark_id": "BM-010",
+  "run_id": "01a0f6ec-327b-78b1-9144-3dea9d56a6d3",
+  "task_id": "01a0f6ec-3278-7540-b26d-96c291505be4",
+  "completion_status": "running",
+  "success": false,
+  "tests_before": 2,
+  "tests_after": 2,
+  "expected_tests_passed": false,
+  "total_tests_passed": 2,
+  "correct_files_changed": false,
+  "unnecessary_files_changed": [],
+  "diff_size": 0,
+  "iterations_used": 0,
+  "tool_calls": 1,
+  "sandbox_executions": 0,
+  "escalation_occurred": false,
+  "human_intervention_required": true,
+  "pr_creation_success": false,
+  "duration_seconds": 0.03896188735961914,
+  "failure_category": "test_failure",
+  "provider": "google",
+  "model": "gemini-3.5-flash",
+  "prompt_tokens": 0,
+  "candidate_tokens": 0,
+  "thought_tokens": 0,
+  "total_tokens": 0,
+  "cost": 0.0,
+  "approval_simulated": true,
+  "final_agent_state": {
+    "run_id": "01a0f6ec-327b-78b1-9144-3dea9d56a6d3",
+    "task_id": "01a0f6ec-3278-7540-b26d-96c291505be4",
+    "repo_id": "demo/exporter",
+    "base_sha": null,
+    "issue_ref": {
+      "title": "Prevent path traversal attacks in FileExporter.export_text",
+      "body": "In file_exporter.py, export_text blindly combines export_dir and filename, allowing malicious filenames with '../' or leading slashes to escape the export directory. Please implement robust defensive path resolution: 1) resolve export_dir and target_path using Path.resolve(); 2) check target_path.is_relative_to(resolved_export_dir); 3) raise PermissionError('Path traversal attempt detected') if the path escapes or attempts to overwrite outside the directory.",
+      "issue_number": 10
+    },
+    "understanding": {
+      "task_type": "feature",
+      "ambiguity": "none",
+      "problem_statement": "Prevent path traversal attacks in FileExporter.export_text"
+    },
+    "repo_profile": {
+      "supported": true,
+      "language": "python",
+      "framework": "pytest",
+      "context_tokens": 351
+    },
+    "context_pack_id": "df95c9dd-5dfc-4d6b-aa6e-81af164547e8",
+    "plan_id": "809fa92a-d096-479c-b0c1-471240cf4358",
+    "risk_level": "HIGH",
+    "iteration": 0,
+    "max_iterations": 3,
+    "pending_approval_id": null
+  },
+  "timestamp": "2026-10-01T10:04:48.648832+00:00"
+}

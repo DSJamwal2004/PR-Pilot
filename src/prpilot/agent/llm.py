@@ -236,6 +236,7 @@ class LiveGeminiGateway(LLMGateway):
         token_usage = usage.get("totalTokenCount", 0)
         prompt_tokens = usage.get("promptTokenCount", 0)
         candidate_tokens = usage.get("candidatesTokenCount", 0)
+        thought_tokens = usage.get("thoughtsTokenCount", 0)
 
         import json
 
@@ -253,6 +254,7 @@ class LiveGeminiGateway(LLMGateway):
             "token_usage": token_usage,
             "prompt_tokens": prompt_tokens,
             "candidate_tokens": candidate_tokens,
+            "thought_tokens": thought_tokens,
             "cost": 0.0,
             "provider": "google",
             "model": self.model,

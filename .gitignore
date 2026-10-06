@@ -19,6 +19,7 @@ ENV/
 workspaces/
 artifacts/
 evaluation/workspaces/
+scratch/
 
 # OS
 .DS_Store

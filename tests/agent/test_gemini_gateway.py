@@ -82,7 +82,12 @@ async def test_gemini_request_url_and_success_normalization(mock_tool_gateway, m
                     }
                 }
             ],
-            "usageMetadata": {"totalTokenCount": 123},
+            "usageMetadata": {
+                "totalTokenCount": 123,
+                "promptTokenCount": 50,
+                "candidatesTokenCount": 40,
+                "thoughtsTokenCount": 33,
+            },
         }
 
         with patch("httpx.AsyncClient.post", new_callable=AsyncMock) as mock_post:
@@ -106,6 +111,9 @@ async def test_gemini_request_url_and_success_normalization(mock_tool_gateway, m
 
             # Check result metrics
             assert result["token_usage"] == 123
+            assert result["prompt_tokens"] == 50
+            assert result["candidate_tokens"] == 40
+            assert result["thought_tokens"] == 33
             assert result["provider"] == "google"
             assert result["tool_calls"] == 1
             assert result["cost"] == 0.0

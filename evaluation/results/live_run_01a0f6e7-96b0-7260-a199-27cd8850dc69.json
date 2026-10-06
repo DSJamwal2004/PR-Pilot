@@ -1,0 +1,73 @@
+{
+  "benchmark_id": "BM-002",
+  "run_id": "01a0f6e7-96b0-7260-a199-27cd8850dc69",
+  "task_id": "01a0f6e7-96ac-7a03-86cb-0e4f8a9bd9e1",
+  "completion_status": "escalated",
+  "success": false,
+  "tests_before": 5,
+  "tests_after": 0,
+  "expected_tests_passed": false,
+  "total_tests_passed": 0,
+  "correct_files_changed": true,
+  "unnecessary_files_changed": [],
+  "diff_size": 44,
+  "iterations_used": 3,
+  "tool_calls": 10,
+  "sandbox_executions": 3,
+  "escalation_occurred": true,
+  "human_intervention_required": false,
+  "pr_creation_success": false,
+  "duration_seconds": 36.819082498550415,
+  "failure_category": "Escalated: Maximum iterations reached without resolving test failures",
+  "provider": "google",
+  "model": "gemini-3.5-flash",
+  "prompt_tokens": 252,
+  "candidate_tokens": 297,
+  "thought_tokens": 985,
+  "total_tokens": 1534,
+  "cost": 0.0,
+  "approval_simulated": false,
+  "final_agent_state": {
+    "run_id": "01a0f6e7-96b0-7260-a199-27cd8850dc69",
+    "task_id": "01a0f6e7-96ac-7a03-86cb-0e4f8a9bd9e1",
+    "repo_id": "demo/calculator",
+    "base_sha": null,
+    "issue_ref": {
+      "title": "Add calculate_bulk_discount function to calculator.py",
+      "body": "Please implement calculate_bulk_discount(items: list[tuple[float, int]]) -> float in calculator.py. Each item is a tuple of (unit_price, quantity). If total quantity >= 10, apply a 15% discount on the grand total. If total quantity >= 5 and < 10, apply a 10% discount. Otherwise, apply no discount. Raise ValueError('Quantity and price must be non-negative') if any price < 0 or quantity < 0.",
+      "issue_number": 2
+    },
+    "understanding": {
+      "task_type": "feature",
+      "ambiguity": "none",
+      "problem_statement": "Add calculate_bulk_discount function to calculator.py"
+    },
+    "repo_profile": {
+      "supported": true,
+      "language": "python",
+      "framework": "pytest",
+      "context_tokens": 559
+    },
+    "context_pack_id": "0b529a6b-1cd5-4f2b-8842-1dc9a1b84df2",
+    "plan_id": "9616a250-7cfb-4bb9-bed1-d951cbe1b32e",
+    "risk_level": "LOW",
+    "iteration": 3,
+    "max_iterations": 3,
+    "current_change_id": "2ac5c4db-5779-492f-9852-e558ff44c31e",
+    "failure_summary": {
+      "error": null,
+      "data": "{\"exit_code\": 2, \"stdout\": \"============================= test session starts ==============================\\nplatform linux -- Python 3.12.14, pytest-9.1.1, pluggy-1.6.0\\nrootdir: /workspace\\ncollected 0 items / 1 error\\n\\n==================================== ERRORS ====================================\\n_____________________ ERROR collecting test_calculator.py ______________________\\nImportError while importing test module '/workspace/test_calculator.py'.\\nHint: make sure your test modules/packages have valid Python names.\\nTraceback:\\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\\n    return _bootstrap._gcd_import(name[level:], package, level)\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\ntest_calculator.py:4: in <module>\\n    from calculator import calculate_discount\\nE   ImportError: cannot import name 'calculate_discount' from 'calculator' (/workspace/calculator.py). Did you mean: 'calculate_bulk_discount'?\\n=========================== short test summary info ============================\\nERROR test_calculator.py\\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\\n=============================== 1 error in 0.16s ===============================\\n\", \"stderr\": \"\", \"timed_out\": false, \"oom_killed\": false}"
+    },
+    "llm_metrics": {
+      "token_usage": 1534,
+      "prompt_tokens": 252,
+      "candidate_tokens": 297,
+      "thought_tokens": 985,
+      "cost": 0.0,
+      "provider": "google",
+      "model": "gemini-3.5-flash",
+      "tool_calls": 1
+    }
+  },
+  "timestamp": "2026-10-01T10:00:06.689801+00:00"
+}

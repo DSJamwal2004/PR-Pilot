@@ -46,7 +46,8 @@ async def main_async(args: argparse.Namespace) -> int:
         success_count = sum(1 for r in results if r.success)
         print(f"Aggregate Evaluation Completed: {success_count}/{len(results)} Succeeded")
         print(f"Consolidated Report: {aggregate_report}")
-        print(f"Results CSV:         {runner.results_dir / 'summary.csv'}")
+        csv_filename = "live_summary.csv" if runner.llm_mode == "live" else "summary.csv"
+        print(f"Results CSV:         {runner.results_dir / csv_filename}")
         return 0 if success_count == len(results) else 1
 
     print(f"Loading benchmark: {args.benchmark}...")

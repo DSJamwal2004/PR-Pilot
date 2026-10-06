@@ -55,3 +55,35 @@ To validate that the PR-Pilot pipeline functions with a real commercial LLM with
 3. **Live Execution (BM-001):** Executed run `01a0f6da-6385-7990-88db-14a4b6e1c19c` without simulation.
 4. **Honest Outcome:** Gemini produced a real code modification modifying `calculator.py`. The unit tests executed in the Docker sandbox caught regression failures. The agent boundedly iterated across 3 attempts and safely escalated. 
 5. **Conclusion:** End-to-end LLM integration, tool invocation, Docker sandbox test isolation, and policy escalation are verified with genuine commercial LLM execution.
+
+---
+
+## 8. Live Gemini Baseline Audit & Provider Availability Classification
+
+### 8.1 Empirical Cohort Distinction
+Following the completion of the full 10-run live Gemini experiment, audit verification identified two distinct operational cohorts:
+1. **Model-Executed Tasks (BM-001, BM-002, BM-003, BM-004):**
+   - In all four tasks, Gemini generated code via `LiveGeminiGateway` and engaged in bounded repair loops against the Docker sandbox.
+   - All 4 runs safely escalated (`completion_status = escalated`) upon exhausting their 3-iteration limit when tests failed.
+   - Total model activity: 17,357 tokens (881 prompt, 1,135 candidate, 15,341 internal reasoning/thought tokens), 40 tool calls, and 12 sandbox container executions.
+   - Zero breaking changes or regressions were merged to repository branches.
+2. **Provider-Blocked Tasks (BM-005, BM-006, BM-007, BM-008, BM-009, BM-010):**
+   - Halted in the `implement` node due to `RuntimeError: rate_limit_error: HTTP 429`.
+   - The agent never reached model code generation or test execution for these tasks.
+   - **Audit Finding:** Categorizing these 6 runs as agent reasoning failures is invalid. They represent external provider availability boundaries.
+
+### 8.2 Provider Rate-Limit Verification Audit
+A standalone, non-benchmark connectivity verification probe executed against the Google Gemini API confirmed:
+- **Provider Status:** `HTTP 429 Too Many Requests` (`status: RESOURCE_EXHAUSTED`).
+- **Quota Metric:** `generativelanguage.googleapis.com/generate_content_free_tier_requests`.
+- **Quota Limit:** Exactly 20 requests per day per project for `gemini-3.5-flash`.
+- **Reported Retry Delay:** ~29,026 seconds (~8.06 hours).
+- **Audit Conclusion:** The provider quota remains legitimately exhausted. In accordance with benchmark safety protocols, execution was terminated rather than generating artificial burst traffic, substituting deterministic mock responses, or fabricating results.
+
+### 8.3 Human Governance & Simulation Integrity
+- For BM-010, the security task correctly triggered risk gating (`waiting_approval`, `human_intervention_required = True`).
+- The evaluation harness simulated stakeholder approval (`approval_simulated = true`). The audit confirms this is recorded as a simulated intervention and not misrepresented as genuine human review.
+
+### 8.4 GitHub Integration Status
+- Remote GitHub operations remained `NOT RUN — LIVE GITHUB DISABLED`. All branch and commit assertions operated strictly on local isolated Git repositories.
+

@@ -1,0 +1,58 @@
+{
+  "benchmark_id": "BM-009",
+  "run_id": "01a0f6eb-e901-7502-a065-974a2b3876c3",
+  "task_id": "01a0f6eb-e8fe-7171-84e9-87168f3f0f90",
+  "completion_status": "running",
+  "success": false,
+  "tests_before": 3,
+  "tests_after": 3,
+  "expected_tests_passed": false,
+  "total_tests_passed": 3,
+  "correct_files_changed": false,
+  "unnecessary_files_changed": [],
+  "diff_size": 0,
+  "iterations_used": 0,
+  "tool_calls": 1,
+  "sandbox_executions": 0,
+  "escalation_occurred": false,
+  "human_intervention_required": false,
+  "pr_creation_success": false,
+  "duration_seconds": 16.6209557056427,
+  "failure_category": "test_failure",
+  "provider": "google",
+  "model": "gemini-3.5-flash",
+  "prompt_tokens": 0,
+  "candidate_tokens": 0,
+  "thought_tokens": 0,
+  "total_tokens": 0,
+  "cost": 0.0,
+  "approval_simulated": false,
+  "final_agent_state": {
+    "run_id": "01a0f6eb-e901-7502-a065-974a2b3876c3",
+    "task_id": "01a0f6eb-e8fe-7171-84e9-87168f3f0f90",
+    "repo_id": "demo/stats",
+    "base_sha": null,
+    "issue_ref": {
+      "title": "Handle empty datasets and None elements in calculate_mean and calculate_median",
+      "body": "In stats.py, calculate_mean and calculate_median crash with unhandled ZeroDivisionError when passed an empty list, and crash with generic TypeError when a list contains None. Please add defensive guards: 1) if values is empty, raise ValueError('Dataset cannot be empty'); 2) if any element in values is None or not a float/int, raise TypeError('All elements must be numeric').",
+      "issue_number": 9
+    },
+    "understanding": {
+      "task_type": "feature",
+      "ambiguity": "none",
+      "problem_statement": "Handle empty datasets and None elements in calculate_mean and calculate_median"
+    },
+    "repo_profile": {
+      "supported": true,
+      "language": "python",
+      "framework": "pytest",
+      "context_tokens": 413
+    },
+    "context_pack_id": "c11db26e-66ce-45fe-bf18-432688cfb913",
+    "plan_id": "62809c9f-3410-4053-b87f-69f5d3736af1",
+    "risk_level": "LOW",
+    "iteration": 0,
+    "max_iterations": 3
+  },
+  "timestamp": "2026-10-01T10:04:29.658032+00:00"
+}

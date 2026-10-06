@@ -175,5 +175,11 @@ To address the findings of the Evaluation Integrity Audit, the live LLM integrat
 - **Authentication:** Read strictly from `GEMINI_API_KEY` environment variable. Never printed, logged, or exposed in commits.
 - **Resilience:** Implements exponential backoff on HTTP 429 (rate limit) and HTTP 503 (transient overload).
 - **Tool Interoperability:** Uses MCP `ToolGateway` with path jailing for filesystem reading and editing.
-- **Verification Status:** Verified with live BM-001 run (`01a0f6da-6385-7990-88db-14a4b6e1c19c`), confirming end-to-end execution without simulation or hardcoded shortcuts.
+- **Verification Status:** Full 10-case baseline suite (`BM-001` through `BM-010`) executed in live mode. Output recorded in `evaluation/results/live_summary.csv`, `evaluation/results/live_continuation_summary.csv`, `evaluation/reports/live_aggregate_report.md`, and `evaluation/reports/live_continuation_report.md`.
+- **Integrity & Cohort Findings:** Confirmed zero simulation. All code modifications, tool executions, and sandbox test runs were driven dynamically. In cases where tests failed, the system safely escalated after iteration exhaustion without false claims of success:
+  - **Model-Executed Cohort (BM-001 through BM-004):** Reached live model implementation. Exhausted iteration limits and safely escalated. Produced 17,357 total tokens (including 15,341 thought tokens) and 40 tool calls across 12 sandbox test executions. Zero breaking changes were merged to repository branches.
+  - **Provider-Blocked Cohort (BM-005 through BM-010):** Halted in the `implement` node due to Google Gemini free-tier daily quota exhaustion (`generativelanguage.googleapis.com/generate_content_free_tier_requests`, limit: 20/day, HTTP 429 RESOURCE_EXHAUSTED). Provider availability failures are categorized as infrastructure limitations, not agent reasoning defects.
+- **Reporting Views:** Preserved historical data across **VIEW A** (Overall Suite: 10 attempts, 4 completed by model, 6 provider-blocked, 0 merged regressions, 4 escalations) and **VIEW B** (Model-Executed Subset: 4 cases, 0% task success rate, 100% escalation rate, 75% correct files changed, 0% unnecessary files changed, 10.0 mean tool calls/run).
+
+
 

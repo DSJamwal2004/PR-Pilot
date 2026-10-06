@@ -53,7 +53,25 @@ The implementation boasts a comprehensive suite of unit, integration, and E2E te
 An internal harness evaluates PR-Pilot across predefined bug scenarios, measuring iteration counts, task completion rates, and test verification success.
 
 ## 14. Experimental Results
-*To be populated based on the evaluation benchmarks post-deployment.*
+
+The evaluation harness objectively measured PR-Pilot across 10 canonical software engineering benchmarks ([BM-001](file:///c:/Projects/PR-Pilot/evaluation/benchmarks/BM-001.json) through [BM-010](file:///c:/Projects/PR-Pilot/evaluation/benchmarks/BM-010.json)):
+
+### 14.1 Deterministic Pipeline Validation
+- **Completion Rate:** 100.0% (10/10 runs reached clean terminal states).
+- **Task Success Rate:** 80.0% (8 of 10 tasks passed all criteria).
+- **Expected Tests Passing:** 100.0% (10/10 suites had target tests pass).
+- **Regression Rate:** 0.0% (Zero baseline test regressions).
+- **Correct Files Changed:** 80.0% (penalized single-file bias in BM-003 and BM-008).
+- **Unnecessary Files Changed:** 0 across all runs.
+- **Tool Invocations:** 30 calls across suite (mean 3.0 / run).
+- **Sandbox Executions:** 10 container executions (mean 1.0 / run).
+
+### 14.2 Live Google Gemini Baseline Evaluation (`gemini-3.5-flash`)
+The live baseline preserves raw evidence across two operational cohorts:
+- **Model-Executed Cohort (BM-001 through BM-004):** Four cases reached genuine Gemini LLM reasoning and code implementation loops. Zero of the four achieved full objective resolution within the 3-iteration budget. In all 4 cases, the agent safely escalated to human review upon iteration exhaustion without false claims of success. Zero breaking changes were merged to repository branches. Total active token consumption was 17,357 tokens (including 15,341 internal thought tokens) with 40 tool calls and 12 sandbox container executions.
+- **Provider-Blocked Cohort (BM-005 through BM-010):** Six cases were halted at the entry of the `implement` node by Google Gemini daily free-tier quota exhaustion (`generativelanguage.googleapis.com/generate_content_free_tier_requests`, limit: 20 req/day, HTTP 429 RESOURCE_EXHAUSTED). Provider availability limitations are classified as infrastructure events, not agent reasoning defects.
+- **Overall Suite Summary:** 10 benchmark attempts, 4 completed by model (40%), 6 provider-blocked (60%), 0 successful, 4 escalated, 0 merged regressions, 46 total tool calls, 12 sandbox runs, 328.42s total duration.
+
 
 ## 15. Limitations
 - Python/Pytest ecosystem explicitly targeted for the MVP.
