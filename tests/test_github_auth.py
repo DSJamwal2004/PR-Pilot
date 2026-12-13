@@ -50,7 +50,8 @@ def test_github_app_auth_unconfigured() -> None:
 
 
 def test_github_app_auth_missing_private_key() -> None:
-    auth = GitHubAppAuth(app_id="12345")
+    # Isolated settings: a developer's .env may configure a real App key.
+    auth = GitHubAppAuth(app_id="12345", settings=Settings(_env_file=None))  # type: ignore[call-arg]
     with pytest.raises(GitHubAuthError, match="private key is not configured"):
         auth.create_jwt()
 

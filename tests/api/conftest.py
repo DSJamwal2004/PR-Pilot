@@ -93,6 +93,9 @@ class _StaticAuth:
     async def get_installation_token(self, installation_id: int) -> str:
         return "ghs_test_installation_token"
 
+    def create_jwt(self) -> str:
+        return "app-jwt-test"
+
 
 @pytest.fixture
 def api_settings() -> Settings:

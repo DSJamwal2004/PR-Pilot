@@ -38,6 +38,7 @@ from prpilot.schemas.reviews import (
 )
 from prpilot.services.audit import record_audit
 from prpilot.services.auth_service import AccessService, Principal
+from prpilot.services.installation_sync import import_installation_repositories
 from prpilot.services.review_service import ReviewService
 
 router = APIRouter(prefix="/repositories", tags=["repositories"])
@@ -79,23 +80,7 @@ async def sync_installations(
     session: AsyncSession = Depends(get_db_session),
     client: GitHubClient = Depends(get_github_client),
 ) -> dict[str, int]:
-    repos = RepositoryRepository(session)
-    count = 0
-    for gh in await client.list_installation_repositories(installation_id):
-        existing = await repos.get_by_github_id(int(gh["id"]))
-        await repos.upsert(
-            github_repo_id=int(gh["id"]),
-            owner=str(gh["owner"]["login"]),
-            name=str(gh["name"]),
-            full_name=str(gh["full_name"]),
-            clone_url=str(gh.get("clone_url") or ""),
-            default_branch=str(
-                gh.get("default_branch") or (existing.default_branch if existing else "main")
-            ),
-            installation_id=installation_id,
-            is_active=True,
-        )
-        count += 1
+    count = await import_installation_repositories(session, client, installation_id)
     await record_audit(
         session, "repositories.synced", "installation", str(installation_id),
         principal.user.id, {"count": count},
