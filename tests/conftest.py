@@ -13,10 +13,13 @@ from sqlalchemy.ext.asyncio import (
 from sqlalchemy.pool import StaticPool
 
 from prpilot.api.dependencies import get_task_service
+from prpilot.api.security import get_optional_principal
 from prpilot.core.time import MockClock
 from prpilot.db.base import Base
+from prpilot.db.models.review import User
 from prpilot.db.session import get_db_session
 from prpilot.main import app
+from prpilot.services.auth_service import Principal
 from prpilot.services.task_service import TaskService
 
 
@@ -93,7 +96,11 @@ async def test_session(test_engine: AsyncEngine) -> AsyncGenerator[AsyncSession,
 
 @pytest.fixture
 async def client(test_session: AsyncSession) -> AsyncGenerator[AsyncClient, None]:
-    """Create an HTTP async client with database dependency overrides."""
+    """HTTP client acting as an administrator (for the legacy agent API tests).
+
+    Tests of authentication and authorisation use the ``api`` fixtures in
+    tests/api/conftest.py, which do not bypass authentication.
+    """
 
     async def override_get_db_session() -> AsyncGenerator[AsyncSession, None]:
         yield test_session
@@ -103,6 +110,8 @@ async def client(test_session: AsyncSession) -> AsyncGenerator[AsyncClient, None
 
     app.dependency_overrides[get_db_session] = override_get_db_session
     app.dependency_overrides[get_task_service] = override_get_task_service
+    admin = Principal(user=User(login="test-admin", is_admin=True, is_active=True), via="token")
+    app.dependency_overrides[get_optional_principal] = lambda: admin
 
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://testserver") as ac:

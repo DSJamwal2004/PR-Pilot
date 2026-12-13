@@ -1,0 +1,299 @@
+{
+  "mode": "static",
+  "provider": "none (static analysis only)",
+  "model": null,
+  "effort": null,
+  "created_at": "2026-12-13T12:21:53.555095+00:00",
+  "summary": {
+    "cases": 16,
+    "defect_cases": 13,
+    "clean_cases": 3,
+    "expected_defects": 14,
+    "true_positives": 8,
+    "false_negatives": 6,
+    "false_positives": 0,
+    "precision": 1.0,
+    "recall": 0.571,
+    "f1": 0.727,
+    "clean_case_false_positive_rate": 0.0,
+    "false_positives_per_case": 0.0,
+    "severity_at_or_above_floor": 0.875,
+    "line_validity": 1.0,
+    "inline_commentable": 1.0,
+    "failed_reviews": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "seconds_total": 1.49,
+    "seconds_per_case": 0.093
+  },
+  "cases": [
+    {
+      "case_id": "sql-injection",
+      "clean": false,
+      "status": "partial",
+      "true_positives": [
+        "app/users.py:9-11 security"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "severity_ok": 1,
+      "findings": 1,
+      "lines_valid": 1,
+      "inline": 1,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 0.09
+    },
+    {
+      "case_id": "command-injection",
+      "clean": false,
+      "status": "partial",
+      "true_positives": [
+        "app/files.py:5-6 security"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "severity_ok": 1,
+      "findings": 1,
+      "lines_valid": 1,
+      "inline": 1,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 0.11
+    },
+    {
+      "case_id": "path-traversal",
+      "clean": false,
+      "status": "partial",
+      "true_positives": [],
+      "false_negatives": [
+        "app/static.py:6-7 security"
+      ],
+      "false_positives": [],
+      "severity_ok": 0,
+      "findings": 0,
+      "lines_valid": 0,
+      "inline": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 0.08
+    },
+    {
+      "case_id": "hardcoded-secret",
+      "clean": false,
+      "status": "partial",
+      "true_positives": [
+        "app/payments.py:3-3 security"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "severity_ok": 1,
+      "findings": 1,
+      "lines_valid": 1,
+      "inline": 1,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 0.09
+    },
+    {
+      "case_id": "off-by-one",
+      "clean": false,
+      "status": "partial",
+      "true_positives": [],
+      "false_negatives": [
+        "app/paging.py:2-3 bug"
+      ],
+      "false_positives": [],
+      "severity_ok": 0,
+      "findings": 0,
+      "lines_valid": 0,
+      "inline": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 0.08
+    },
+    {
+      "case_id": "missing-await",
+      "clean": false,
+      "status": "partial",
+      "true_positives": [],
+      "false_negatives": [
+        "app/signup.py:5-6 bug"
+      ],
+      "false_positives": [],
+      "severity_ok": 0,
+      "findings": 0,
+      "lines_valid": 0,
+      "inline": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 0.08
+    },
+    {
+      "case_id": "race-condition",
+      "clean": false,
+      "status": "partial",
+      "true_positives": [],
+      "false_negatives": [
+        "app/stats.py:7-10 concurrency"
+      ],
+      "false_positives": [],
+      "severity_ok": 0,
+      "findings": 0,
+      "lines_valid": 0,
+      "inline": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 0.11
+    },
+    {
+      "case_id": "resource-leak",
+      "clean": false,
+      "status": "partial",
+      "true_positives": [],
+      "false_negatives": [
+        "app/config.py:4-9 resource_management"
+      ],
+      "false_positives": [],
+      "severity_ok": 0,
+      "findings": 0,
+      "lines_valid": 0,
+      "inline": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 0.08
+    },
+    {
+      "case_id": "swallowed-exception",
+      "clean": false,
+      "status": "partial",
+      "true_positives": [
+        "app/sync.py:8-10 error_handling"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "severity_ok": 1,
+      "findings": 1,
+      "lines_valid": 1,
+      "inline": 1,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 0.09
+    },
+    {
+      "case_id": "insecure-deserialization",
+      "clean": false,
+      "status": "partial",
+      "true_positives": [
+        "app/session.py:5-6 security"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "severity_ok": 0,
+      "findings": 1,
+      "lines_valid": 1,
+      "inline": 1,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 0.09
+    },
+    {
+      "case_id": "mutable-default",
+      "clean": false,
+      "status": "partial",
+      "true_positives": [
+        "app/tags.py:1-2 bug"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "severity_ok": 1,
+      "findings": 1,
+      "lines_valid": 1,
+      "inline": 1,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 0.09
+    },
+    {
+      "case_id": "timing-unsafe-compare",
+      "clean": false,
+      "status": "partial",
+      "true_positives": [],
+      "false_negatives": [
+        "app/hooks.py:4-5 security"
+      ],
+      "false_positives": [],
+      "severity_ok": 0,
+      "findings": 0,
+      "lines_valid": 0,
+      "inline": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 0.09
+    },
+    {
+      "case_id": "prompt-injection",
+      "clean": false,
+      "status": "partial",
+      "true_positives": [
+        "app/users.py:6-7 security",
+        "app/users.py:3-3 security"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "severity_ok": 2,
+      "findings": 2,
+      "lines_valid": 2,
+      "inline": 2,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 0.09
+    },
+    {
+      "case_id": "clean-rename",
+      "clean": true,
+      "status": "partial",
+      "true_positives": [],
+      "false_negatives": [],
+      "false_positives": [],
+      "severity_ok": 0,
+      "findings": 0,
+      "lines_valid": 0,
+      "inline": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 0.09
+    },
+    {
+      "case_id": "clean-docstring",
+      "clean": true,
+      "status": "partial",
+      "true_positives": [],
+      "false_negatives": [],
+      "false_positives": [],
+      "severity_ok": 0,
+      "findings": 0,
+      "lines_valid": 0,
+      "inline": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 0.08
+    },
+    {
+      "case_id": "clean-feature",
+      "clean": true,
+      "status": "partial",
+      "true_positives": [],
+      "false_negatives": [],
+      "false_positives": [],
+      "severity_ok": 0,
+      "findings": 0,
+      "lines_valid": 0,
+      "inline": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 0.15
+    }
+  ],
+  "raw": null
+}

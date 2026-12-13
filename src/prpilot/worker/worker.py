@@ -2,6 +2,7 @@
 
 import asyncio
 import uuid
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 import structlog
@@ -53,6 +54,7 @@ class Worker:
         repo_repo: Any | None = None,
         git_manager: Any | None = None,
         github_client: Any | None = None,
+        commit: Callable[[], Awaitable[None]] | None = None,
     ) -> None:
         self.job_queue = job_queue
         self.agent_run_repo = agent_run_repo
@@ -68,6 +70,9 @@ class Worker:
         self.repo_repo = repo_repo
         self.git_manager = git_manager
         self.github_client = github_client
+        # Persists queue/run state changes. Without it nothing a worker did was ever durable
+        # (audit finding C-2); the entrypoint passes the session's commit.
+        self._commit = commit
 
         self.is_running = False
         self._shutdown_event = asyncio.Event()
@@ -87,14 +92,17 @@ class Worker:
                 )
 
                 if job is None:
+                    await self.commit()
                     await asyncio.sleep(1.0)
                     continue
+                await self.commit()
 
                 self._current_task = asyncio.create_task(self.process_job(job))
                 try:
                     await self._current_task
                 finally:
                     self._current_task = None
+                    await self.commit()
 
             except asyncio.CancelledError:
                 break
@@ -103,6 +111,10 @@ class Worker:
                 await asyncio.sleep(1.0)
 
         logger.info("Worker stopped", worker_id=self.worker_id)
+
+    async def commit(self) -> None:
+        if self._commit is not None:
+            await self._commit()
 
     async def stop(self) -> None:
         """Gracefully stop the worker."""
@@ -147,7 +159,7 @@ class Worker:
 
         try:
             # 1. Load run
-            run = await self.agent_run_repo.get_by_id(job.run_id)
+            run = await self.agent_run_repo.get_by_id(job.run_id) if job.run_id else None
             if not run:
                 raise NonRetryableError(f"AgentRun {job.run_id} not found")
 

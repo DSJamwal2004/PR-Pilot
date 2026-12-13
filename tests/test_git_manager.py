@@ -280,3 +280,36 @@ def test_workspace_manager_sync_without_repo_raises(tmp_path: Path) -> None:
 
     with pytest.raises(WorkspaceError, match="Cannot sync sandbox_view"):
         wm.sync_sandbox_view(run_id)
+
+
+async def test_push_token_is_never_in_process_arguments(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Audit H-4: credentials must travel via the environment, not argv."""
+    import asyncio
+    import base64
+
+    token = "ghs_" + "S3cr3t" * 6
+    captured: dict[str, object] = {}
+
+    class _Proc:
+        returncode = 0
+
+        async def communicate(self) -> tuple[bytes, bytes]:
+            return b"", b""
+
+    async def fake_exec(*args: str, **kwargs: object) -> _Proc:
+        captured["argv"] = list(args)
+        captured["env"] = kwargs.get("env")
+        return _Proc()
+
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", fake_exec)
+    await GitManager().push(tmp_path, "origin", "feature", token)
+
+    argv = " ".join(str(a) for a in captured["argv"])  # type: ignore[union-attr]
+    assert token not in argv
+    assert base64.b64encode(f"x-access-token:{token}".encode()).decode() not in argv
+    env = captured["env"]
+    assert isinstance(env, dict)
+    assert env["GIT_CONFIG_KEY_0"] == "http.extraheader"
+    assert env["GIT_TERMINAL_PROMPT"] == "0"

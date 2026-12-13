@@ -20,6 +20,7 @@ class JobKind(StrEnum):
 
     RUN_AGENT = "run_agent"
     RESUME_AGENT = "resume_agent"
+    REVIEW_PR = "review_pr"
 
 
 class JobStatus(StrEnum):
@@ -63,11 +64,17 @@ class Job(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         index=True,
         comment="Current processing status in the queue",
     )
-    run_id: Mapped[UUID] = mapped_column(
+    run_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("agent_runs.id", ondelete="CASCADE"),
-        nullable=False,
+        nullable=True,
         index=True,
-        comment="Associated AgentRun ID",
+        comment="Associated AgentRun ID (issue-agent jobs)",
+    )
+    review_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("reviews.id", ondelete="CASCADE"),
+        nullable=True,
+        index=True,
+        comment="Associated Review ID (review jobs)",
     )
     worker_id: Mapped[str | None] = mapped_column(
         String(255),
@@ -91,6 +98,15 @@ class Job(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         default=3,
         comment="Maximum retry attempts before marking dead",
     )
+    available_at: Mapped[datetime | None] = mapped_column(
+        nullable=True,
+        comment="Earliest time a retried job may be leased again (backoff)",
+    )
+    last_error: Mapped[str | None] = mapped_column(
+        String(1000),
+        nullable=True,
+        comment="Last failure message, for operators",
+    )
     last_heartbeat_at: Mapped[datetime | None] = mapped_column(
         nullable=True,
         comment="Timestamp of latest worker heartbeat",
@@ -103,7 +119,7 @@ class Job(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )
 
     # Relationships
-    run: Mapped["AgentRun"] = relationship(
+    run: Mapped["AgentRun | None"] = relationship(
         "AgentRun",
         back_populates="jobs",
     )

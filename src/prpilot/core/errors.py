@@ -115,3 +115,32 @@ class LLMRateLimitError(LLMError):
 
 class LLMStructuredOutputError(LLMError):
     """Raised when the LLM returns output that cannot be parsed into the required schema."""
+
+
+class LLMRefusalError(LLMError):
+    """Raised when the model declines the request (stop_reason == refusal)."""
+
+
+# =============================================================================
+# Auth & Review Errors
+# =============================================================================
+
+
+class AuthenticationRequiredError(PRPilotError):
+    """Raised when a request lacks valid credentials."""
+
+
+class PermissionDeniedError(PRPilotError):
+    """Raised when an authenticated principal may not access a resource."""
+
+
+class RateLimitExceededError(PRPilotError):
+    """Raised when a principal exceeds an application rate limit."""
+
+
+class ReviewError(PRPilotError):
+    """Raised when a review cannot be produced."""
+
+
+class PublishError(PRPilotError):
+    """Raised when a review cannot be published to GitHub."""

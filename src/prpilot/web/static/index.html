@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PR-Pilot</title>
+  <link rel="stylesheet" href="app.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#/">PR-Pilot</a>
+    <nav id="nav" hidden>
+      <a href="#/">Dashboard</a>
+      <a href="#/repos">Repositories</a>
+      <a href="#/reviews">Reviews</a>
+      <a href="#/tokens">API tokens</a>
+      <a href="#/audit" id="nav-audit" hidden>Audit log</a>
+    </nav>
+    <div id="user" class="user"></div>
+  </header>
+  <main id="main" tabindex="-1"><p class="muted">Loading…</p></main>
+  <div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -1,0 +1,48 @@
+# PR-Pilot: Project Status
+
+_Last updated: 2026-12-13. Branch `feat/pr-review-assistant`, uncommitted. Nothing has been pushed or deployed._
+
+## Capabilities
+
+| Capability | Status | Verified by |
+|---|---|---|
+| Review engine (diff parsing, classification, static analysis, context, LLM analysis, chunked review, verification, deterministic validation, dedupe, risk) | Working | Unit, pipeline and CLI tests on real git repositories; LLM stages with scripted responses |
+| Evidence-traceable findings (severity, file, lines, explanation, impact, fix, evidence) | Working | Validator rejects ungrounded findings (tests); static eval line validity 1.00 |
+| PR summary, test suggestions, per-file notes | Working (scripted model) | Pipeline tests |
+| Static security analysis (secrets, Ruff bandit and bugbear rules, injection markers) | Working | Unit tests; static eval precision 1.00, recall 0.57 |
+| LLM providers: Anthropic and OpenAI-compatible (OpenAI, Gemini, Ollama, vLLM) | Implemented; **not called live** | Real SDKs over mocked HTTP (`tests/review/test_providers.py`) |
+| GitHub App: webhooks, PR ingestion, installation sync | Implemented; **not run against github.com** | Signed-webhook and recorded-API tests |
+| Publishing: preview → confirm → COMMENT review, stale-head guard, idempotent, auto-publish modes | Implemented; **not posted to a real PR** | API tests against a GitHub fake that records the exact payload |
+| Auth: GitHub OAuth, sessions + CSRF, API tokens, repo-scoped access, admin roles, audit log | Working | API tests incl. OAuth flow; live API on the production container stack |
+| Team configuration (`.prpilot.yml` tighten-only; admin repo settings) | Working | Unit and API tests |
+| Web UI (`/app`): dashboard, reviews, review detail with findings filters and triage, summary, tests, files, publish preview, repositories, PRs, settings, tokens, audit | Working | Every page clicked through signed-in in a browser (TEST_REPORT § 5); 5 bugs found and fixed; no automated browser tests |
+| CLI (`prpilot review`, `create-admin`, `create-token`, `grant`) | Working | CLI tests; `create-admin` run inside the production container |
+| Worker and queue (queued / processing / completed / failed / partial / cancelled; retries, timeouts, leases) | Working | Worker tests; Postgres concurrency test; worker container started |
+| Evaluation harness (16 seeded PRs: precision, recall, FP rate, line validity, tokens, time) | Working | Static baseline recorded; live run awaits approval |
+| Deployment (image, production compose, CI) | Verified locally | DEPLOYMENT.md § 6 |
+| Legacy issue agent | Fixed (no fabricated results; worker commits), **disabled by default** | Existing suites pass |
+
+Quality gates:
+- 203 tests passing (with Postgres).
+- Coverage 82%.
+- `mypy --strict` clean on 113 files.
+- ruff clean.
+- 5 of 5 import contracts kept.
+- pip-audit: 0 open advisories (4 accepted, see R-17).
+
+## What is needed from the owner
+
+1. **Approve LLM spend, or choose a local model.** This unlocks the live evaluation (`--mode live`, 16 PRs), live latency and cost numbers, and a live prompt-injection check. Alternatively, approve starting Ollama locally.
+2. **A GitHub App and a test repository.** This unlocks live verification of OAuth, webhooks, ingestion and posting a COMMENT review. DEPLOYMENT.md § 1 lists the exact settings.
+3. **A hosting target** (VM or container platform, DNS, TLS) for a real deployment.
+4. **Whether to commit.** All work is uncommitted on `feat/pr-review-assistant`.
+
+## Known limitations
+
+- **Python-first static analysis.** Ruff covers Python. Other languages get secret and injection-marker scanning plus the LLM review.
+- **Request-size limit.** It is enforced by `Content-Length`; set a proxy body limit (R-19).
+- **Single context retrieval strategy.** It is symbol- and enclosing-scope-based, with no embeddings index.
+- **Renamed API route.** `/api/v1/repositories/{owner}/{repo}` is now `/by-name/{owner}/{repo}`.
+- **The `docs/` folder** describes the legacy agent and has not been rewritten.
+
+See `IMPLEMENTATION_PLAN.md` for the original plan, and `TEST_REPORT.md` and `RISK_REGISTER.md` for details.

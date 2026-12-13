@@ -10,6 +10,7 @@ from prpilot.agent.state import AgentState
 from prpilot.context.indexer import PythonSymbolIndexer
 from prpilot.context.packer import ContextPacker
 from prpilot.context.scanner import RepositoryScanner
+from prpilot.core.errors import GitHubError
 from prpilot.git.workspace import WorkspaceManager
 from prpilot.mcp.gateway import ToolGateway
 from prpilot.mcp.models import Principal, ToolContext
@@ -271,18 +272,17 @@ async def commit(state: AgentState, config: RunnableConfig | None = None) -> dic
         github_client = configurable.get("github_client")
         installation_id = configurable.get("installation_id")
 
+        pushed = False
         if github_client and installation_id:
-            try:
-                token = await github_client.get_installation_token(installation_id)
-                # The clone url is typically just github.com, but we need the full URL with token.
-                # In PR-Pilot, GitManager accepts token and remote (defaulting to "origin").
-                await git_manager.push(repo_dir, "origin", branch_name, token)
-            except Exception:
-                pass  # Fallback to local only for tests without auth
+            # Push failures propagate: the run must not report success for an unpushed branch.
+            token = await github_client.get_installation_token(installation_id)
+            await git_manager.push(repo_dir, "origin", branch_name, token)
+            pushed = True
 
-        return {"commit_sha": head_sha, "branch_name": branch_name}
+        return {"commit_sha": head_sha, "branch_name": branch_name, "pushed": pushed}
 
-    return {"commit_sha": "demo-commit-sha"}
+    # No workspace or git manager: nothing was committed. Report that honestly.
+    return {"commit_sha": None, "pushed": False}
 
 
 async def open_pr(state: AgentState, config: RunnableConfig | None = None) -> dict[str, Any]:
@@ -292,34 +292,35 @@ async def open_pr(state: AgentState, config: RunnableConfig | None = None) -> di
     installation_id = configurable.get("installation_id")
 
     repo_id = str(state.get("repo_id") or "")
-    branch_name = state.get("branch_name") or "pr-pilot/demo"
+    branch_name = state.get("branch_name")
     issue_ref = state.get("issue_ref") or {}
     issue_number = issue_ref.get("issue_number")
-    base_sha = state.get("base_sha") or "main"  # usually main
+    # The PR base must be a branch name, not a commit SHA.
+    base_ref = str(state.get("base_branch") or configurable.get("default_branch") or "main")
 
-    if "/" in repo_id and github_client and installation_id:
+    if "/" in repo_id and github_client and installation_id and branch_name and state.get("pushed"):
         owner, repo = repo_id.split("/", 1)
 
         title = f"Fix issue #{issue_number}" if issue_number else "PR-Pilot automated change"
         body = "Automated PR created by PR-Pilot."
 
-        try:
-            res = await github_client.create_pull_request(
-                installation_id=installation_id,
-                owner=owner,
-                repo=repo,
-                title=title,
-                head=branch_name,
-                # Branch name is used for 'base'; fallback to main
-                base=base_sha,
-                body=body,
-                draft=True,
-            )
-            return {"pr_number": res.get("number", 1)}
-        except Exception:
-            pass
+        res = await github_client.create_pull_request(
+            installation_id=installation_id,
+            owner=owner,
+            repo=repo,
+            title=title,
+            head=branch_name,
+            base=base_ref,
+            body=body,
+            draft=True,
+        )
+        number = res.get("number")
+        if not isinstance(number, int):
+            raise GitHubError("GitHub did not return a pull request number.")
+        return {"pr_number": number}
 
-    return {"pr_number": 1}
+    # No PR was opened (no GitHub access or nothing pushed). Never invent a PR number.
+    return {"pr_number": None}
 
 
 async def complete(state: AgentState, config: RunnableConfig | None = None) -> dict[str, Any]:

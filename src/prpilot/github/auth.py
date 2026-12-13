@@ -23,16 +23,20 @@ class GitHubAppAuth:
         app_id: str | int | None = None,
         private_key: str | None = None,
         private_key_path: str | Path | None = None,
-        base_url: str = "https://api.github.com",
+        base_url: str | None = None,
         settings: Settings | None = None,
     ) -> None:
         cfg = settings or get_settings()
         self.app_id = str(app_id or cfg.github_app_id or "")
-        self.base_url = base_url.rstrip("/")
+        self.base_url = (base_url or cfg.github_api_url).rstrip("/")
         self._private_key_pem: str | None = None
 
         if private_key:
             self._private_key_pem = private_key
+        elif cfg.github_app_private_key is not None:
+            self._private_key_pem = cfg.github_app_private_key.get_secret_value().replace(
+                "\\n", "\n"
+            )
         else:
             resolved_path = private_key_path or cfg.github_app_private_key_path
             if resolved_path:

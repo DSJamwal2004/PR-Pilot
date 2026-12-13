@@ -26,6 +26,7 @@ def test_settings() -> Settings:
     return Settings(
         github_app_id="12345",
         github_webhook_secret=SecretStr("test-webhook-secret"),
+        enable_issue_agent=True,
     )
 
 
