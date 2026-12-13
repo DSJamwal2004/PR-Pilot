@@ -75,6 +75,11 @@ class FileDiff:
     hunks: list[Hunk] = field(default_factory=list)
 
     @property
+    def is_submodule(self) -> bool:
+        """True for a submodule pointer (gitlink, mode 160000) rather than a file."""
+        return "160000" in (self.old_mode, self.new_mode)
+
+    @property
     def additions(self) -> int:
         return sum(1 for h in self.hunks for ln in h.lines if ln.kind is LineKind.ADDED)
 
