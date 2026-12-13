@@ -131,3 +131,26 @@ async def test_excluded_paths_are_not_sent_to_the_model(repo: Path, settings: Se
         snapshot.cleanup()
     assert all("def page" not in r.user for r in provider.requests)
     assert all(f.state == "skipped" for f in outcome.files)
+
+
+async def test_findings_carry_redacted_code_context(repo: Path, settings: Settings) -> None:
+    provider = ScriptedProvider(scripted_responder)
+    snapshot = await snapshot_from_local(repo, "main", "feature")
+    try:
+        outcome = await ReviewPipeline(provider, settings, ReviewSettings()).run(snapshot)
+    finally:
+        snapshot.cleanup()
+    assert outcome.findings
+    for f in outcome.findings:
+        ctx = f.code_context
+        assert ctx, f.title
+        numbers = [c["line"] for c in ctx]
+        assert numbers == list(range(numbers[0], numbers[-1] + 1))  # contiguous
+        assert len(ctx) <= 30
+        flagged = [c["line"] for c in ctx if c["flagged"]]
+        assert flagged and flagged[0] == f.start_line
+        assert any(c["added"] for c in ctx)  # the PR's own lines are marked
+    every_line = "\n".join(c["text"] for f in outcome.findings for c in f.code_context)
+    assert "ghp_abcdefghijklmnopqrstuvwxyz0123456789AB" not in every_line
+    assert "[REDACTED_SECRET]" in every_line
+    assert outcome_to_json(outcome)["findings"][0]["code_context"]

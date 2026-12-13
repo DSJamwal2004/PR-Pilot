@@ -92,6 +92,14 @@ async def test_dismissed_findings_are_not_published(
         json={"status": "dismissed", "reason": "false positive"},
     )  # fmt: skip
     assert resp.status_code == 200 and resp.json()["status"] == "dismissed"
+    event = (
+        await test_session.execute(
+            select(AuditEvent).where(AuditEvent.action == "finding.dismissed")
+        )
+    ).scalar_one()
+    assert event.target_id == target["id"]
+    assert event.details["reason"] == "false positive"
+    assert event.details["review_id"] == str(rid)
     await api.post(f"/api/v1/reviews/{rid}/publish", headers=headers, json={"confirm": True})
     lines = {c["line"] for c in fake_github.posted_reviews()[0]["comments"]}
     assert lines == {12}

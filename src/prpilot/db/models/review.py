@@ -247,6 +247,8 @@ class ReviewFinding(Base):
     introduced_by_change: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     is_style: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     notes: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    # Line-numbered code around the finding (secrets redacted), for display.
+    code_context: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON)
     status: Mapped[str] = mapped_column(
         String(16), nullable=False, default=FindingStatus.OPEN.value
     )

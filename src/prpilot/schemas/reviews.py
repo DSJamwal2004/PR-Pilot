@@ -132,6 +132,7 @@ class FindingOut(_ORM):
     introduced_by_change: bool
     is_style: bool
     notes: list[str]
+    code_context: list[dict[str, Any]] | None = None
     status: str
     status_reason: str | None
 

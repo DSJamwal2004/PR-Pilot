@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -127,6 +127,9 @@ class Finding:
     # Line inside the PR diff the inline comment attaches to (None → summary only).
     anchor_line: int | None = None
     validation_notes: list[str] = field(default_factory=list)
+    # Line-numbered head-side code around the finding, secrets redacted:
+    # [{"line": int, "text": str, "added": bool, "flagged": bool}, ...]
+    code_context: list[dict[str, Any]] = field(default_factory=list)
 
     @property
     def fingerprint(self) -> str:

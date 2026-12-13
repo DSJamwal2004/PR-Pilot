@@ -238,6 +238,11 @@ class ReviewService:
             target_type="finding",
             target_id=str(finding.id),
             actor_user_id=user_id,
+            details={
+                "review_id": str(finding.review_id),
+                "severity": finding.severity,
+                "reason": finding.status_reason,
+            },
         )
         await self.session.flush()
         return finding
@@ -479,6 +484,7 @@ class ReviewExecutor:
                         introduced_by_change=f.introduced_by_change,
                         is_style=f.is_style,
                         notes=f.validation_notes,
+                        code_context=f.code_context,
                     )
                 )
             for call in outcome.llm_calls:

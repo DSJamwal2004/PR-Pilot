@@ -603,8 +603,12 @@ class ReviewPipeline:
                 "was sent to the model."
             )
         counts = {s.value: 0 for s in Severity}
+        by_path = {rf.path: rf for rf in files}
         for f in findings:
             counts[f.severity] += 1
+            rf = by_path.get(f.path)
+            if rf is not None and not f.code_context:
+                f.code_context = code_context(rf, f.start_line, f.end_line)
         risk: Literal["low", "medium", "high", "critical", "unknown"]
         if status in ("failed", "cancelled") and not findings:
             risk = "unknown"
@@ -655,6 +659,31 @@ class ReviewPipeline:
         )
 
 
+CONTEXT_RADIUS = 3
+CONTEXT_MAX_LINES = 30
+CONTEXT_MAX_CHARS = 300
+
+
+def code_context(
+    rf: ReviewFile, start: int, end: int, radius: int = CONTEXT_RADIUS
+) -> list[dict[str, Any]]:
+    """Head-side lines around a finding for display, with every secret-like value redacted."""
+    if rf.head_content is None:
+        return []
+    lines = rf.head_content.splitlines()
+    if not lines or start < 1 or start > len(lines):
+        return []
+    lo = max(1, start - radius)
+    hi = min(len(lines), max(start, end) + radius)
+    hi = min(hi, lo + CONTEXT_MAX_LINES - 1)
+    added = set(rf.diff.added_lines)
+    out: list[dict[str, Any]] = []
+    for n in range(lo, hi + 1):
+        text, _ = redact(lines[n - 1][:CONTEXT_MAX_CHARS])
+        out.append({"line": n, "text": text, "added": n in added, "flagged": start <= n <= end})
+    return out
+
+
 def outcome_to_json(outcome: ReviewOutcome) -> dict[str, Any]:
     """Serializable view (used by the CLI)."""
     data: dict[str, Any] = json.loads(
@@ -682,6 +711,7 @@ def outcome_to_json(outcome: ReviewOutcome) -> dict[str, Any]:
                         "evidence": f.evidence,
                         "rule_id": f.rule_id,
                         "notes": f.validation_notes,
+                        "code_context": f.code_context,
                     }
                     for f in outcome.findings
                 ],
