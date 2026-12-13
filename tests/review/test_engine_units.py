@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import json
+import typing
+from typing import Any
 
 import pytest
+from pydantic import BaseModel
 
 from prpilot.core.errors import LLMStructuredOutputError
 from prpilot.llm.scripted import ScriptedProvider
@@ -22,11 +25,13 @@ from prpilot.review.config import (
 from prpilot.review.diff import FileStatus, parse_unified_diff
 from prpilot.review.models import (
     ChangeAnalysis,
+    ChunkReview,
     Finding,
     FindingSource,
     LLMFinding,
     ReviewFile,
     Verification,
+    VerificationResult,
 )
 from prpilot.review.publish import FindingView, build_publish_plan, render_comment, safe_md
 from prpilot.review.validate import anchor_for, deduplicate, locate_evidence, validate_llm_findings
@@ -293,6 +298,36 @@ def test_publish_plan_filters_dismissed_and_threshold() -> None:
 
 
 # --------------------------------------------------------- structured output
+
+
+@pytest.mark.parametrize("model", [ChangeAnalysis, ChunkReview, VerificationResult])
+def test_strict_schema_keeps_every_model_field(model: type[BaseModel]) -> None:
+    """Fields named like schema keywords (e.g. ``title``) must reach the model."""
+
+    def check(schema_node: dict[str, Any], cls: type[BaseModel]) -> None:
+        assert set(schema_node["properties"]) == set(cls.model_fields)
+        assert set(schema_node["required"]) == set(cls.model_fields)
+        for name, info in cls.model_fields.items():
+            sub = schema_node["properties"][name]
+            inner = typing.get_args(info.annotation) or (info.annotation,)
+            for arg in inner:
+                if isinstance(arg, type) and issubclass(arg, BaseModel):
+                    check(sub["items"] if sub.get("type") == "array" else sub, arg)
+
+    check(strict_json_schema(model), model)
+
+
+def test_strict_schema_keeps_a_field_called_title_but_drops_metadata() -> None:
+    class Item(BaseModel):
+        title: str
+        default: int = 3
+
+    schema = strict_json_schema(Item)
+    assert set(schema["properties"]) == {"title", "default"}
+    assert schema["required"] == ["title", "default"]
+    assert "title" not in schema["properties"]["title"]  # the metadata key is gone
+    assert "default" not in schema["properties"]["default"]
+    assert "title" not in schema  # top-level "Item" title removed
 
 
 def test_strict_schema_has_no_open_objects() -> None:
