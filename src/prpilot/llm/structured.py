@@ -38,6 +38,11 @@ def strict_json_schema(model: type[BaseModel]) -> dict[str, Any]:
             for key, value in node.items():
                 if key in ("title", "default", "examples"):
                     continue
+                if key == "properties" and isinstance(value, dict):
+                    # Keys here are field names, not schema keywords: a field may be
+                    # called "title" or "default" and must be kept.
+                    out[key] = {name: resolve(sub) for name, sub in value.items()}
+                    continue
                 out[key] = resolve(value)
             if out.get("type") == "object" and "properties" in out:
                 out["required"] = list(out["properties"].keys())
