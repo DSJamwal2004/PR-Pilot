@@ -55,14 +55,18 @@ A finding matches when it has the same file, overlaps the defect's lines (±2), 
 
 | Metric | Value |
 |---|---|
-| Precision | **1.00** (8 TP, 0 FP) |
-| Recall | **0.57** (8 of 14 seeded defects) |
+| Precision | **1.00** (13 TP, 0 FP) |
+| Recall | **0.93** (13 of 14 seeded defects) |
 | False positives on clean PRs | 0 of 3 |
 | Line validity / inline-commentable | 1.00 / 1.00 |
-| Severity at or above the expected floor | 0.875 |
-| Time | 0.09 s per PR |
+| Severity at or above the expected floor | 0.923 |
+| Time | 0.1 s per PR |
 
-The static layer misses defects that need reasoning rather than patterns: path traversal, off-by-one, missing `await`, the race condition, the resource leak and the timing-unsafe compare. These are the LLM stage's job.
+The first baseline (recall 0.57, 8 of 14) missed path traversal, the off-by-one, the missing `await`, the race condition, the resource leak and the timing-unsafe compare. Two additions closed five of those six:
+- Ruff's SIM115 (`open()` without a context manager) now runs, mapped to *resource management*.
+- A new AST analyser, `review/analyzers/patterns.py` (source `static:patterns`), checks four patterns: an `async def` called without `await`, a secret-like value compared with `==`, a string parameter joined onto a base directory and used for file access without validation, and module data changed without holding the module's lock. Each rule skips common safe shapes (ORM column comparisons, comparisons with constants or in `assert`, paths checked with `resolve`/`is_relative_to`/`basename`), and none fires on PR-Pilot's own source or tests.
+
+The off-by-one needs to know what the code is meant to do; it stays the LLM stage's job.
 
 Two scorer and engine issues were found and fixed while building this baseline:
 - Ruff's S110 (try/except/pass) was mapped to *security*. It is now *error handling*.

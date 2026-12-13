@@ -9,7 +9,7 @@ _Last updated: 2026-12-13. Branch `feat/pr-review-assistant`, uncommitted. Nothi
 | Review engine (diff parsing, classification, static analysis, context, LLM analysis, chunked review, verification, deterministic validation, dedupe, risk) | Working | Unit, pipeline and CLI tests on real git repositories; LLM stages with scripted responses |
 | Evidence-traceable findings (severity, file, lines, explanation, impact, fix, evidence) | Working | Validator rejects ungrounded findings (tests); static eval line validity 1.00 |
 | PR summary, test suggestions, per-file notes | Working (scripted model) | Pipeline tests |
-| Static security analysis (secrets, Ruff bandit and bugbear rules, injection markers) | Working | Unit tests; static eval precision 1.00, recall 0.57 |
+| Static analysis (secrets, Ruff bandit and bugbear rules, AST pattern checks, injection markers) | Working | Unit tests; static eval precision 1.00, recall 0.93 |
 | LLM providers: Anthropic and OpenAI-compatible (OpenAI, Gemini, Ollama, vLLM) | Implemented; **not called live** | Real SDKs over mocked HTTP (`tests/review/test_providers.py`) |
 | GitHub App: webhooks, PR ingestion, installation sync | Implemented; **not run against github.com** | Signed-webhook and recorded-API tests |
 | Publishing: preview → confirm → COMMENT review, stale-head guard, idempotent, auto-publish modes | Implemented; **not posted to a real PR** | API tests against a GitHub fake that records the exact payload |

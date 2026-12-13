@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from prpilot.review.analyzers import injection, ruff, secrets
+from prpilot.review.analyzers import injection, patterns, ruff, secrets
 from prpilot.review.models import Finding, FindingSource, ReviewFile, Verification
 
 
@@ -119,6 +119,33 @@ async def run_static_analysis(files: list[ReviewFile]) -> StaticResult:
                     verification=Verification.CONFIRMED,
                 )
             )
+    for rf in files:
+        if rf.state == "skipped" or rf.cls.language != "python" or rf.head_content is None:
+            continue
+        added = rf.diff.added_lines
+        for phit in patterns.scan_source(rf.head_content):
+            if not any(line in added for line in range(phit.line, phit.end_line + 1)):
+                continue  # pre-existing pattern, not introduced by this PR
+            result.findings.append(
+                Finding(
+                    source=FindingSource.PATTERNS,
+                    category=phit.category,
+                    severity=phit.severity,
+                    confidence=phit.confidence,
+                    path=rf.path,
+                    start_line=phit.line,
+                    end_line=phit.end_line,
+                    title=phit.title,
+                    description=phit.description,
+                    impact=phit.impact,
+                    suggestion=phit.suggestion,
+                    evidence=added.get(phit.line, "").strip(),
+                    rule_id=f"patterns/{phit.rule_id}",
+                    verification=Verification.CONFIRMED,
+                )
+            )
+    if py_files:
+        result.tools_run.append("pattern-checks")
     result.tools_run.append("secret-scanner")
     result.tools_run.append("prompt-injection-detector")
     return result

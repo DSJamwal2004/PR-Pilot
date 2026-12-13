@@ -12,7 +12,7 @@ const STAGES = [
 ];
 const SOURCE_LABEL = {
   llm: "AI review", "static:ruff": "Ruff (static)", "static:secrets": "Secret scanner",
-  "static:prompt-injection": "Injection detector",
+  "static:prompt-injection": "Injection detector", "static:patterns": "Pattern checks",
 };
 const VERIFICATION_HELP = {
   confirmed: "Confirmed by an independent second check, or reported by a deterministic tool.",

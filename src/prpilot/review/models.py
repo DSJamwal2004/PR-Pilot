@@ -96,6 +96,7 @@ class FindingSource(StrEnum):
     RUFF = "static:ruff"
     SECRETS = "static:secrets"
     INJECTION = "static:prompt-injection"
+    PATTERNS = "static:patterns"
 
 
 class Verification(StrEnum):
