@@ -70,6 +70,11 @@ jobs:
           uv run alembic downgrade -1
           uv run alembic upgrade head
 
+      # The sandbox and end-to-end tests run code inside this image; it is built
+      # locally from the repository and never pulled from a registry.
+      - name: Build sandbox image
+        run: docker build -t prpilot/sandbox-python:3.12 infra/sandbox-images
+
       - name: Tests (unit, API, worker, Postgres integration)
         # Sandbox/Docker-dependent tests of the legacy issue agent skip themselves when
         # the sandbox image is unavailable.
