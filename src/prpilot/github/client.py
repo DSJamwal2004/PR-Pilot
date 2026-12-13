@@ -344,6 +344,12 @@ class GitHubClient:
         )
         return result
 
+    async def list_app_installations(self) -> list[dict[str, Any]]:
+        """Every installation of this GitHub App (authenticated as the App itself)."""
+        if self.auth is None:
+            raise GitHubAuthError("The GitHub App is not configured.")
+        return await self.paginate("app/installations", token=self.auth.create_jwt())
+
     async def list_installation_repositories(self, installation_id: int) -> list[dict[str, Any]]:
         return await self.paginate(
             "installation/repositories", installation_id, items_key="repositories"

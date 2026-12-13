@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, Request, Response, status
 from fastapi.responses import RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from prpilot.api.dependencies import get_oauth_client
+from prpilot.api.dependencies import get_oauth_client, get_optional_github_client
 from prpilot.api.security import (
     SESSION_COOKIE,
     client_ip,
@@ -24,6 +24,7 @@ from prpilot.core.errors import (
     ConfigurationError,
     EntityNotFoundError,
     GitHubError,
+    PermissionDeniedError,
 )
 from prpilot.core.security import constant_time_equals, decrypt
 from prpilot.db.session import get_db_session
@@ -38,6 +39,7 @@ from prpilot.schemas.reviews import (
 )
 from prpilot.services.audit import record_audit
 from prpilot.services.auth_service import AuthService, Principal
+from prpilot.services.installation_sync import import_all_installations
 
 logger = structlog.get_logger(__name__)
 router = APIRouter(tags=["auth"])
@@ -206,18 +208,34 @@ async def sync_access(
     session: AsyncSession = Depends(get_db_session),
     settings: Settings = Depends(get_settings),
     client: GitHubClient = Depends(get_oauth_client),
+    app_client: GitHubClient | None = Depends(get_optional_github_client),
 ) -> dict[str, int]:
+    """Mirror the signed-in user's repository access from GitHub.
+
+    Without a GitHub sign-in (API-token sessions, or servers with no OAuth app) an
+    administrator imports every repository the GitHub App is installed on instead.
+    Neither case is an authentication failure, so the client is never signed out.
+    """
     record = principal.session
     gh_token = (
         decrypt(record.github_token_enc, settings) if record and record.github_token_enc else None
     )
-    if not gh_token:
-        raise AuthenticationRequiredError(
-            "Repository sync needs a GitHub sign-in session. Sign in with GitHub again."
+    if gh_token:
+        count = await AuthService(session, settings).sync_repository_access(
+            principal.user, client, gh_token
         )
-    count = await AuthService(session, settings).sync_repository_access(
-        principal.user, client, gh_token
-    )
+        return {"repositories": count}
+    if not principal.is_admin:
+        raise PermissionDeniedError(
+            "Refreshing repository access needs a GitHub sign-in, or an administrator."
+        )
+    if app_client is None:
+        raise ConfigurationError("The GitHub App is not configured on this server.")
+    count = await import_all_installations(session, app_client)
+    await record_audit(
+        session, "repositories.synced", "app", "all-installations",
+        principal.user.id, {"count": count},
+    )  # fmt: skip
     return {"repositories": count}
 
 
