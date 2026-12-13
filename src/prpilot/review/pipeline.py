@@ -167,7 +167,11 @@ class ReviewPipeline:
         files: list[ReviewFile] = []
         for diff in snapshot.files:
             content: str | None = None
-            if diff.status is not FileStatus.DELETED and not diff.is_binary:
+            if (
+                diff.status is not FileStatus.DELETED
+                and not diff.is_binary
+                and not diff.is_submodule
+            ):
                 content = await snapshot.read_head(diff.path, self.settings.review_max_file_bytes)
             cls = classify_file(
                 diff.path,
@@ -185,7 +189,13 @@ class ReviewPipeline:
                 if snapshot.github_commentable
                 else None,
             )
-            if not cls.reviewable:
+            if diff.is_submodule:
+                rf.state, rf.skip_reason = "skipped", "submodule pointer change"
+                self.limitations.append(
+                    f"{diff.path}: submodule pointer {diff.status.value}; the submodule's "
+                    "code is not reviewed. Check the commit it points to."
+                )
+            elif not cls.reviewable:
                 rf.state, rf.skip_reason = "skipped", cls.skip_reason
             elif diff.status is FileStatus.DELETED:
                 rf.state, rf.skip_reason = "skipped", "file deleted (removal reviewed via callers)"

@@ -16,13 +16,32 @@ import structlog
 
 from prpilot.core.errors import GitError, ReviewError
 from prpilot.github.client import GitHubClient
-from prpilot.review.diff import FileDiff, parse_unified_diff
+from prpilot.review.diff import FileDiff, FileStatus, parse_unified_diff
 from prpilot.review.gitio import GitRepo, auth_env, is_sha, validate_ref
 from prpilot.review.models import Commit, PRInfo
 
 logger = structlog.get_logger(__name__)
 
-DIFF_ARGS = ("diff", "--no-color", "--no-ext-diff", "--find-renames", "-U3", "--no-textconv")
+# Submodule pointer changes are excluded from the textual diff and listed separately
+# (see ``_submodule_changes``): with a gitlink in the same diff, Git for Windows run
+# without its system config renders other files as whole-file rewrites, which would make
+# every unchanged line look "added" to the analysers and the model.
+DIFF_ARGS = (
+    "diff",
+    "--no-color",
+    "--no-ext-diff",
+    "--find-renames",
+    "-U3",
+    "--no-textconv",
+    "--ignore-submodules=all",
+)
+GITLINK_MODE = "160000"
+_RAW_STATUS = {
+    "A": FileStatus.ADDED,
+    "D": FileStatus.DELETED,
+    "M": FileStatus.MODIFIED,
+    "T": FileStatus.MODIFIED,
+}
 
 
 @dataclass
@@ -57,7 +76,47 @@ async def _diff_and_commits(
 ) -> tuple[list[FileDiff], list[Commit]]:
     diff_text = await repo.run(*DIFF_ARGS, merge_base, head, "--", timeout=300)
     files = parse_unified_diff(diff_text)
+    files.extend(await _submodule_changes(repo, merge_base, head))
     return files, []
+
+
+async def _submodule_changes(repo: GitRepo, base: str, head: str) -> list[FileDiff]:
+    """Submodule (gitlink) entries the PR adds, removes or repoints, without hunks.
+
+    ``--raw`` output lists modes and object ids only, so it is not affected by the
+    rendering problem the textual diff avoids with ``--ignore-submodules=all``.
+    """
+    raw = await repo.run(
+        "diff",
+        "--raw",
+        "-z",
+        "--no-renames",
+        "--no-abbrev",
+        "--ignore-submodules=none",
+        base,
+        head,
+        "--",
+        timeout=300,
+    )
+    parts = raw.split("\0")
+    changes: list[FileDiff] = []
+    for meta, path in zip(parts[0::2], parts[1::2], strict=False):
+        fields = meta.lstrip(":").split()
+        if len(fields) < 5 or not path:
+            continue
+        old_mode, new_mode, status = fields[0], fields[1], fields[4][:1]
+        if GITLINK_MODE not in (old_mode, new_mode) or status not in _RAW_STATUS:
+            continue
+        changes.append(
+            FileDiff(
+                path=path,
+                old_path=None,
+                status=_RAW_STATUS[status],
+                old_mode=None if old_mode == "000000" else old_mode,
+                new_mode=None if new_mode == "000000" else new_mode,
+            )
+        )
+    return changes
 
 
 async def snapshot_from_local(
