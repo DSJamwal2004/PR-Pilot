@@ -18,7 +18,7 @@ from prpilot.review.config import SeverityName
 
 logger = structlog.get_logger(__name__)
 
-SELECT = "F821,F811,F823,F601,F632,F701,F702,F704,F706,E9,B,S,PLE,ASYNC,BLE001"
+SELECT = "F821,F811,F823,F601,F632,F701,F702,F704,F706,E9,B,S,PLE,ASYNC,BLE001,SIM115"
 IGNORE = "S101,S311,B905,S603,S607,B028"
 
 # Rule → (category, severity). Prefix matches, most specific first.
@@ -45,6 +45,7 @@ RULE_MAP: tuple[tuple[str, str, SeverityName], ...] = (
     ("S501", "security", "high"),
     ("S324", "security", "medium"),
     ("S113", "resource_management", "medium"),
+    ("SIM115", "resource_management", "medium"),
     ("S110", "error_handling", "low"),
     ("S112", "error_handling", "low"),
     ("S", "security", "medium"),

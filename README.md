@@ -4,7 +4,7 @@ PR-Pilot is a self-hosted AI pull-request review assistant delivered as a GitHub
 
 - **Reviews the change** for bugs, security issues, performance, concurrency, error handling, maintainability, regressions and edge cases.
 - **Writes a PR summary** (intent, risk areas, per-file notes) and **suggests tests**.
-- **Runs static checks** (secret detection, Ruff security and bug rules, prompt-injection markers) alongside the model.
+- **Runs static checks** (secret detection, Ruff security and bug rules, AST checks for missing `await`, timing-unsafe secret compares, path traversal and unlocked shared state, prompt-injection markers) alongside the model.
 - **Proves every finding against the code.** Each finding carries severity, file, line range, explanation, impact, suggested fix and a quoted evidence snippet. Findings whose evidence is not in the file, or whose lines do not exist, are rejected before anyone sees them.
 - **Lets a human decide what is published.** Findings can be triaged, previewed exactly as they will appear on GitHub, and then posted as a `COMMENT` review pinned to the reviewed commit. PR-Pilot never approves, requests changes, merges or closes.
 
