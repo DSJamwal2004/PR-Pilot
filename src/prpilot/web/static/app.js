@@ -282,13 +282,13 @@ function renderChrome() {
   user.replaceChildren();
   if (!signedIn) return;
   const dark = document.documentElement.getAttribute("data-theme") === "dark";
-  const themeBtn = h("button", { class: "sm", title: "Toggle light/dark theme" }, icon(dark ? "sun" : "moon", "sm"), dark ? "Light" : "Dark");
+  const themeBtn = h("button", { class: "sm", title: "Toggle light/dark theme" }, icon(dark ? "sun" : "moon", "sm"), h("span", { class: "lbl" }, dark ? "Light" : "Dark"));
   themeBtn.addEventListener("click", () => { applyTheme(dark ? "light" : "dark"); renderChrome(); });
   user.append(
     h("div", { class: "who" },
       state.me.avatar_url ? h("img", { class: "avatar", src: state.me.avatar_url, alt: "" }) : h("span", { class: "avatar" }, (state.me.login || "?")[0].toUpperCase()),
       h("div", { class: "name", title: state.me.login }, state.me.login, state.me.is_admin ? h("div", { class: "muted small" }, "Administrator") : null)),
-    h("div", { class: "actions" }, themeBtn, h("button", { class: "sm", onclick: logout, title: "Sign out" }, icon("logout", "sm"), "Sign out")),
+    h("div", { class: "actions" }, themeBtn, h("button", { class: "sm", onclick: logout, title: "Sign out", "aria-label": "Sign out" }, icon("logout", "sm"), h("span", { class: "lbl" }, "Sign out"))),
   );
 }
 
@@ -674,6 +674,10 @@ async function viewReview(id) {
   function select(key, opts) {
     state.reviewTab[id] = key;
     for (const [k, b] of Object.entries(buttons)) { b.classList.toggle("active", k === key); b.setAttribute("aria-selected", String(k === key)); }
+    if (tabBar.scrollWidth > tabBar.clientWidth) {  // narrow screens: keep the active tab visible
+      const delta = buttons[key].getBoundingClientRect().left - tabBar.getBoundingClientRect().left;
+      tabBar.scrollBy({ left: delta - 24, behavior: "smooth" });
+    }
     const t = tabs.find((x) => x[0] === key);
     setKeys(null);
     body.replaceChildren(t[2](opts));
@@ -718,7 +722,7 @@ function findingsTab(r, canWrite, onChange, opts) {
     const base = r.findings.filter((f) => matches(f, true));
     chipBox.replaceChildren(...SEVERITIES.map((s) => {
       const n = base.filter((f) => f.severity === s).length;
-      return h("button", { class: `chip sev-${s}` + (sevOn.has(s) ? " on" : "") + (n ? "" : " empty"), "aria-pressed": String(sevOn.has(s)),
+      return h("button", { class: `chip sev-${s}` + (sevOn.has(s) ? " on" : "") + (n ? "" : " none"), "aria-pressed": String(sevOn.has(s)),
         title: sevOn.has(s) ? `Stop filtering by ${s}` : `Show only ${s} findings`,
         onclick: () => { sevOn.has(s) ? sevOn.delete(s) : sevOn.add(s); draw(); } },
       h("span", { class: "swatch" }), s, h("span", { class: "count" }, n));
@@ -810,7 +814,7 @@ function findingsTab(r, canWrite, onChange, opts) {
 
   draw();
   return h("div", {},
-    h("div", { class: "toolbar" }, statusSeg, h("div", { class: "chips" }, chipBox), h("div", { class: "spacer" }), groupSeg),
+    h("div", { class: "toolbar" }, statusSeg, chipBox, h("div", { class: "spacer" }), groupSeg),
     h("div", { class: "toolbar" }, h("div", { class: "search" }, icon("search", "sm"), search), catSel, srcSel, pathSel, h("div", { class: "spacer" }), expandAll),
     triageBar, list);
 }
@@ -985,7 +989,7 @@ function publishTab(r, canWrite) {
 
   const stepper = h("div", { class: "stepper" });
   const setStep = (n) => stepper.replaceChildren(...["Build a preview", "Check and confirm", "Posted to GitHub"].map((t, i) =>
-    h("div", { class: "s " + (i < n ? "done" : i === n ? "cur" : "") }, h("span", { class: "n" }, i < n ? icon("check", "sm") : i + 1), t)));
+    h("div", { class: "s " + (i < n ? "done" : i === n ? "cur" : "") }, h("span", { class: "n" }, i < n ? icon("check", "sm") : i + 1), h("span", {}, t))));
   setStep(pubs.some((p) => p.status === "published") ? 3 : 0);
 
   const out = h("div", {});
@@ -1129,6 +1133,21 @@ async function route() {
   }
   render(pageHead("Not found"), h("p", {}, h("a", { href: "#/" }, "Go to the dashboard")));
 }
+
+// On narrow screens tables render as stacked cards; each cell is labelled with its column
+// name (data-label, shown by CSS). Labels are applied to rows whenever tables (re)draw.
+function labelTables(root) {
+  for (const table of root.querySelectorAll("table.table")) {
+    const heads = [...table.querySelectorAll("thead th")].map((th) => th.textContent.trim());
+    if (!heads.length) continue;
+    for (const tr of table.querySelectorAll("tbody tr:not([data-labelled])")) {
+      [...tr.children].forEach((td, i) => { if (heads[i]) td.setAttribute("data-label", heads[i]); });
+      tr.setAttribute("data-labelled", "");
+    }
+  }
+}
+new MutationObserver(() => labelTables(document.getElementById("main")))
+  .observe(document.getElementById("main"), { childList: true, subtree: true });
 
 window.addEventListener("hashchange", route);
 window.addEventListener("DOMContentLoaded", route);
