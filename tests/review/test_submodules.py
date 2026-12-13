@@ -7,13 +7,16 @@ reports them instead of silently dropping them.
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 from pathlib import Path
 
 import pytest
+from support.seeded import ANALYSIS
 
 from prpilot.core.config import Settings
+from prpilot.llm.base import LLMRequest
 from prpilot.llm.scripted import ScriptedProvider
 from prpilot.review.config import ReviewSettings
 from prpilot.review.diff import FileStatus
@@ -81,20 +84,72 @@ async def test_gitlink_change_is_listed_and_other_files_keep_exact_hunks(repo: P
     assert sub.hunks == []
 
 
-async def test_unchanged_lines_are_not_flagged_and_submodule_is_reported(repo: Path) -> None:
-    settings = Settings(_env_file=None, llm_provider="scripted")  # type: ignore[call-arg]
+def _clean_responder(request: LLMRequest) -> str:
+    tail = request.user[-80:]
+    if "ChangeAnalysis" in tail:
+        return json.dumps(ANALYSIS)
+    if "ChunkReview" in tail:
+        return json.dumps({"findings": [], "test_suggestions": []})
+    raise AssertionError(f"unexpected prompt: {tail!r}")
+
+
+def _settings() -> Settings:
+    return Settings(_env_file=None, llm_provider="scripted")  # type: ignore[call-arg]
+
+
+async def test_unchanged_lines_are_not_flagged(repo: Path) -> None:
     snapshot = await snapshot_from_local(repo, "main", "feature")
     try:
         outcome = await ReviewPipeline(
-            ScriptedProvider(responses=[]), settings, ReviewSettings()
+            ScriptedProvider(responses=[]), _settings(), ReviewSettings()
         ).run_static_only(snapshot)
     finally:
         snapshot.cleanup()
-
     # The connection string sits on an unchanged line, so it must not be reported.
     assert [f for f in outcome.findings if f.source.value == "static:secrets"] == []
+
+
+async def test_removed_submodule_does_not_make_the_review_partial(repo: Path) -> None:
+    snapshot = await snapshot_from_local(repo, "main", "feature")
+    try:
+        outcome = await ReviewPipeline(
+            ScriptedProvider(_clean_responder), _settings(), ReviewSettings(review_tests=True)
+        ).run(snapshot)
+    finally:
+        snapshot.cleanup()
     data = outcome_to_json(outcome)
     files = {f["path"]: f for f in data["files"]}
     assert files["vendor/lib"]["state"] == "skipped"
-    assert files["vendor/lib"]["reason"] == "submodule pointer change"
-    assert any("vendor/lib" in note and "submodule" in note for note in data["limitations"])
+    assert files["vendor/lib"]["reason"] == "submodule removed"
+    assert not any("vendor/lib" in note for note in data["limitations"])
+    assert data["status"] == "completed"
+
+
+async def test_repointed_submodule_is_reported_and_keeps_the_review_partial(
+    tmp_path: Path,
+) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    _write(repo / "app.py", ["def f():", "    return 1"])
+    _git(repo, "add", "app.py")
+    _git(repo, "update-index", "--add", "--cacheinfo", f"160000,{GITLINK_SHA},libs/core")
+    _git(repo, "commit", "-q", "-m", "base")
+    _git(repo, "checkout", "-q", "-b", "feature")
+    _write(repo / "app.py", ["def f():", "    return 2"])
+    _git(repo, "add", "app.py")
+    _git(repo, "update-index", "--cacheinfo", f"160000,{'1' * 40},libs/core")
+    _git(repo, "commit", "-q", "-m", "feature")
+
+    snapshot = await snapshot_from_local(repo, "main", "feature")
+    try:
+        outcome = await ReviewPipeline(
+            ScriptedProvider(_clean_responder), _settings(), ReviewSettings()
+        ).run(snapshot)
+    finally:
+        snapshot.cleanup()
+    data = outcome_to_json(outcome)
+    files = {f["path"]: f for f in data["files"]}
+    assert files["libs/core"]["reason"] == "submodule pointer change"
+    assert any("libs/core" in note and "submodule" in note for note in data["limitations"])
+    assert data["status"] == "partial"

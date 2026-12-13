@@ -40,6 +40,7 @@ from prpilot.review.validate import Rejection, anchor_for, deduplicate, validate
 
 logger = structlog.get_logger(__name__)
 
+REMOVED_SUBMODULE = "submodule removed"
 ReviewStatus = Literal["completed", "partial", "failed", "cancelled"]
 ProgressCallback = Callable[[str, int, int], Awaitable[None]]
 CancelCheck = Callable[[], Awaitable[bool]]
@@ -189,7 +190,10 @@ class ReviewPipeline:
                 if snapshot.github_commentable
                 else None,
             )
-            if diff.is_submodule:
+            if diff.is_submodule and diff.status is FileStatus.DELETED:
+                # Nothing is left to review, as with a deleted file.
+                rf.state, rf.skip_reason = "skipped", REMOVED_SUBMODULE
+            elif diff.is_submodule:
                 rf.state, rf.skip_reason = "skipped", "submodule pointer change"
                 self.limitations.append(
                     f"{diff.path}: submodule pointer {diff.status.value}; the submodule's "
@@ -560,6 +564,7 @@ class ReviewPipeline:
             not in (
                 "file deleted (removal reviewed via callers)",
                 "no textual changes (rename or mode change)",
+                REMOVED_SUBMODULE,
             )
         ]
         if pending and not reviewed:
