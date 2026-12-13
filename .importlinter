@@ -28,3 +28,25 @@ source_modules =
 forbidden_modules =
     prpilot.services
     prpilot.api
+
+[importlinter:contract:review-engine-independent]
+name = Review engine and LLM providers do not depend on web, services or persistence
+type = forbidden
+source_modules =
+    prpilot.review
+    prpilot.llm
+forbidden_modules =
+    prpilot.api
+    prpilot.services
+    prpilot.db
+    prpilot.worker
+    prpilot.web
+
+[importlinter:contract:services-no-api]
+name = Services and workers never import the HTTP layer
+type = forbidden
+source_modules =
+    prpilot.services
+    prpilot.worker
+forbidden_modules =
+    prpilot.api

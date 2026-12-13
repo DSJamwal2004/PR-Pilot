@@ -1,6 +1,7 @@
 """Hardened Git operations manager for host-side clone and checkout."""
 
 import asyncio
+import base64
 import os
 import shutil
 import stat
@@ -146,7 +147,7 @@ class GitManager:
             if process.returncode != 0:
                 sanitized_stderr = stderr
                 # Redact potential token in stderr
-                if "Bearer" in sanitized_stderr:
+                if "Bearer" in sanitized_stderr or "basic " in sanitized_stderr.lower():
                     sanitized_stderr = "[REDACTED AUTH ERROR]"
 
                 logger.error(
@@ -326,7 +327,17 @@ class GitManager:
     ) -> None:
         """Push branch to remote."""
         args = ["push", "-u", remote, branch]
-        # Pass token securely as extraheader
+        env: dict[str, str] | None = None
         if token:
-            args.extend(["-c", f"http.extraheader=Authorization: Bearer {token}"])
-        await self._run_git(args, cwd=repo_dir, timeout=timeout)
+            # GitHub's git-over-HTTPS expects Basic auth with the x-access-token user. The
+            # header goes through GIT_CONFIG_* environment variables so the token never
+            # appears in the process argument list (audit finding H-4).
+            basic = base64.b64encode(f"x-access-token:{token}".encode()).decode()
+            env = {
+                **os.environ,
+                "GIT_TERMINAL_PROMPT": "0",
+                "GIT_CONFIG_COUNT": "1",
+                "GIT_CONFIG_KEY_0": "http.extraheader",
+                "GIT_CONFIG_VALUE_0": f"AUTHORIZATION: basic {basic}",
+            }
+        await self._run_git(args, cwd=repo_dir, timeout=timeout, env=env)

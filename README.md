@@ -1,145 +1,146 @@
 # PR-Pilot
 
-PR-Pilot is a controlled, deterministic AI software engineering agent that automatically triages, plans, and implements fixes for GitHub issues, generating a reviewable Pull Request.
+PR-Pilot is a self-hosted AI pull-request review assistant delivered as a GitHub App. For each pull request it:
 
----
+- **Reviews the change** for bugs, security issues, performance, concurrency, error handling, maintainability, regressions and edge cases.
+- **Writes a PR summary** (intent, risk areas, per-file notes) and **suggests tests**.
+- **Runs static checks** (secret detection, Ruff security and bug rules, prompt-injection markers) alongside the model.
+- **Proves every finding against the code.** Each finding carries severity, file, line range, explanation, impact, suggested fix and a quoted evidence snippet. Findings whose evidence is not in the file, or whose lines do not exist, are rejected before anyone sees them.
+- **Lets a human decide what is published.** Findings can be triaged, previewed exactly as they will appear on GitHub, and then posted as a `COMMENT` review pinned to the reviewed commit. PR-Pilot never approves, requests changes, merges or closes.
 
-## Architecture & Subsystems
+This is an independent project. It is not affiliated with other products that use the PR-Pilot name.
 
 ```
-                                      [ GitHub Webhook ] / [ REST API ]
-                                                      |
-                                                      v
-                                            [ FastAPI Ingestion ]
-                                                      |
-                                                      v
-                                        [ PostgreSQL Job Queue ]
-                                                      |
-                                                      v
-                                            [ Background Worker ]
-                                                      |
-                                                      v
-                                            [ LangGraph Engine ]
-                                          /          |         \
-                                         v           v          v
-                                  Context Engine   LLM Gateway  ToolGateway (MCP)
-                                  (Ripgrep/AST)    (Provider)   (Policy Engine)
-                                                                 /            \
-                                                      Filesystem Tools   Sandbox Tools
-                                                      (Scoped paths)     (Docker /tmp/out)
+GitHub ──signed webhook──► API (FastAPI) ──jobs──► Worker ──► LLM (Anthropic / OpenAI-compatible)
+   ▲                         │  ▲                    │
+   └── COMMENT review ◄──────┘  └── Browser UI, CLI  └──► PostgreSQL (data + queue)
+       (after preview + confirm)
 ```
 
-1. **Safety First**: Untrusted repository code is *never* executed on the host. All test and command execution happens in a hardened, network-isolated Docker sandbox (`prpilot/sandbox-python:3.12`) with drop-all capabilities, read-only rootfs, and non-root UID.
-2. **Human in the Loop**: The agent cannot merge PRs or directly push to protected branches. Sensitive operations and high-risk plans trigger an approval interrupt (`WAITING_APPROVAL`) that requires explicit operator resumption.
-3. **Deterministic Orchestration**: The agent is driven by a deterministic LangGraph state machine; the LLM is only used for reasoning within bounded iterations, not for arbitrary control flow.
-4. **Strict Architectural Integrity**: Verified via `import-linter` (contracts between API, Core, DB, Git, MCP, and Agent).
+Read more:
+- `ARCHITECTURE_OVERVIEW.md`: pipeline, trust boundary, package layout.
+- `ARCHITECTURE_DECISIONS.md`: the reasons behind each design choice.
+- `DEPLOYMENT.md`: GitHub App setup, production, operations.
+- `TEST_REPORT.md`: what is tested and the measured evaluation results.
+- `PROJECT_STATUS.md`: what works, what is unverified, what is next.
+- `RISK_REGISTER.md`: risks and mitigations.
 
----
+## Quick start (local, about 5 minutes)
 
-## Local Development Topology
+Requirements: Python 3.12, [uv](https://docs.astral.sh/uv/), Docker (for PostgreSQL) and git.
 
-PR-Pilot requires:
-- **Python 3.12+** (managed via `uv`)
-- **Docker Engine** (for isolated sandbox test execution and PostgreSQL)
-- **PostgreSQL 16** (available via included `docker-compose.yml`)
-
-### 1. Environment Setup
-
-```bash
-# Clone the repository
-git clone https://github.com/your-org/PR-Pilot.git
-cd PR-Pilot
-
-# Create virtual environment & install dependencies
-uv sync
-
-# Configure environment variables
-cp .env.example .env
-```
-
-### 2. Start PostgreSQL & Apply Migrations
-
-```bash
-# Start local PostgreSQL 16 container
+```powershell
+uv sync --extra dev
 docker compose up -d postgres
+Copy-Item .env.example .env
+```
 
-# Run database migrations
+Edit `.env`: set `PRPILOT_SESSION_SECRET`, and choose an LLM provider (§ LLM providers). Then:
+
+```powershell
 uv run alembic upgrade head
 ```
 
-### 3. Build the Docker Sandbox Image
-
-```bash
-docker build -t prpilot/sandbox-python:3.12 infra/sandbox-images
+```powershell
+uv run prpilot serve --port 8080
 ```
 
-### 4. Run the API Server
+`prpilot serve` wraps uvicorn with an event loop psycopg supports on Windows. Plain `uvicorn` fails there with database errors, though it works on Linux and in the container.
 
-```bash
-uv run uvicorn prpilot.main:app --host 0.0.0.0 --port 8000 --reload
+In a second terminal:
+
+```powershell
+uv run python -m prpilot.worker.main
 ```
 
-Interactive API documentation will be available at `http://localhost:8000/docs`.
+Then bootstrap an admin and open the UI:
 
-### 5. Run the Background Worker
-
-```bash
-uv run python -m prpilot.worker.worker
+```powershell
+uv run prpilot create-admin --login your-github-login --days 7
 ```
 
----
+Open http://localhost:8080/app/ and sign in with the printed token. GitHub sign-in becomes available once the App's OAuth credentials are configured.
 
-## Verification & Testing Suite
+### Review a local branch, no GitHub needed
 
-All tests can be executed locally without live GitHub credentials:
+```powershell
+uv run prpilot review --repo . --base main --head HEAD
+```
 
-```bash
-# Run full test suite with coverage
-uv run pytest --cov=prpilot
+Options:
+- `--format json`
+- `--output report.md`
+- `--fail-on high`: exit code 2 if any finding is at or above that severity, for CI gating.
+- `--static-only`: run without any model, at no cost.
 
-# Run end-to-end integration suite (API, Worker, Docker sandbox)
-uv run pytest tests/e2e/
+## LLM providers
 
-# Run Docker sandbox security isolation tests
-uv run pytest tests/sandbox/test_security.py
+| Provider | Settings |
+|---|---|
+| Anthropic (default) | `PRPILOT_LLM_PROVIDER=anthropic`, `PRPILOT_LLM_MODEL=claude-opus-5-5`, `PRPILOT_LLM_API_KEY=…`, optional `PRPILOT_LLM_EFFORT` (`low`…`max`, default `medium`) |
+| OpenAI, Gemini (OpenAI endpoint), vLLM, LM Studio | `PRPILOT_LLM_PROVIDER=openai_compatible`, `PRPILOT_LLM_BASE_URL=…`, `PRPILOT_LLM_MODEL=…`, `PRPILOT_LLM_API_KEY=…` |
+| Ollama (local, free) | `openai_compatible`, `PRPILOT_LLM_BASE_URL=http://127.0.0.1:11434/v1`, `PRPILOT_LLM_JSON_MODE=json_object` |
 
-# Run static type checking
-uv run mypy --strict src/
+`PRPILOT_LLM_VERIFY_MODEL` can point the verification pass at a cheaper model. Spend is capped per review by `PRPILOT_REVIEW_TOKEN_BUDGET`, and every call is recorded with its token counts.
 
-# Run code style & formatting checks
+## Repository configuration (`.prpilot.yml`)
+
+A repository can add review guidance on its **default branch**. Rules are read from the PR's base commit, so a PR cannot change the rules it is reviewed under:
+
+```yaml
+review:
+  guidelines: |
+    We use SQLAlchemy 2 async; flag any sync session usage.
+  exclude_paths: ["migrations/**", "**/*.snap"]
+  focus: [bug, security, performance, concurrency, error_handling]
+  min_confidence: 0.7          # may only raise the threshold set by admins
+  rules:
+    - id: no-print
+      description: Library code must use the logger, never print().
+      severity: low
+      paths: ["src/**"]
+```
+
+Repository files can make a review **stricter, never looser**. Publishing mode, limits and auto-review are admin settings, available in the UI or via `PUT /api/v1/repositories/{id}/settings`.
+
+## Security model, briefly
+
+- The model has **no tools**. PR text and code are wrapped in per-request nonce fences and treated as data. Output is schema-validated and then checked against the diff.
+- Sign-in uses GitHub OAuth: server-side sessions, `HttpOnly` cookies, CSRF headers, and GitHub tokens encrypted at rest. API tokens are hashed. Repository access mirrors GitHub, and invisible repositories return 404.
+- Webhooks are HMAC-verified and de-duplicated by delivery ID.
+- The UI has a strict CSP with no inline script, and renders text only.
+- Production startup refuses default or missing secrets. The container runs non-root with a read-only filesystem.
+
+## Development
+
+```powershell
 uv run ruff check .
-uv run ruff format --check .
-
-# Run architectural boundary linter
-uv run lint-imports
 ```
 
----
+```powershell
+uv run mypy --strict src/
+```
 
-## Testing Boundaries
+```powershell
+uv run lint-imports --no-cache
+```
 
-| Component | Status | Details |
-|---|---|---|
-| **PostgreSQL & Queue** | **END-TO-END TESTED** | Transactional `FOR UPDATE SKIP LOCKED` leasing, heartbeats, and reaper recovery tested via Postgres. |
-| **Docker Sandbox** | **END-TO-END TESTED** | Real Docker engine container execution with drop-capabilities, read-only rootfs, and network isolation (`--network none`). |
-| **LangGraph Agent** | **UNIT TESTED** | Deterministic state transitions, context packing, MCP tool invocation, and human interrupt/resume. |
-| **Git & Commit** | **INTEGRATION TESTED** | Host-side clone, checkout, commit, and push operations using `GitManager`. |
-| **MCP Policy Engine** | **UNIT TESTED** | Default-deny enforcement, directory traversal prevention, and workspace isolation verified. |
-| **GitHub App & PR** | **MOCKED / OPT-IN LIVE** | Mocked with cryptographic HMAC verification in automated CI. Real GitHub API interactions (Commit/PR creation) verified via opt-in `tests/e2e/test_live_github.py` (`PRPILOT_LIVE_GITHUB_TEST=1`). |
+```powershell
+uv run pytest
+```
 
----
+To include the PostgreSQL concurrency tests, point them at a **disposable** database. They truncate it.
 
-## Documentation
+```powershell
+$env:PRPILOT_TEST_DATABASE_URL = "postgresql+psycopg://postgres:postgres@127.0.0.1:55439/prpilot_test"; uv run pytest tests/integration
+```
 
-- [Product Requirements](docs/PRODUCT_REQUIREMENTS.md)
-- [System Architecture](docs/ARCHITECTURE.md)
-- [Final Architecture Details](docs/FINAL_ARCHITECTURE.md)
-- [Agent Workflow](docs/AGENT_WORKFLOW.md)
-- [MCP Architecture](docs/MCP_ARCHITECTURE.md)
-- [Sandbox Security](docs/SANDBOX_SECURITY.md)
-- [Security Summary](docs/SECURITY_SUMMARY.md)
-- [Evaluation Strategy](docs/EVALUATION_STRATEGY.md)
-- [Final Demonstration Script](docs/FINAL_DEMO_SCRIPT.md)
-- [Capstone Final Report](docs/CAPSTONE_FINAL_REPORT.md)
-- [Final Verification Report](docs/FINAL_VERIFICATION_REPORT.md)
-- [Session State](docs/SESSION_STATE.md)
+Evaluate the reviewer on the seeded-defect corpus:
+
+```powershell
+uv run python -m evaluation.review_eval.run --mode static
+```
+
+`--mode live` calls the configured LLM for 16 PRs and costs money.
+
+`DEVELOPMENT.md` and `docs/` describe the earlier issue-to-PR agent. It is kept for reference and disabled by default (`PRPILOT_ENABLE_ISSUE_AGENT=false`); see ADR-001.

@@ -39,3 +39,7 @@ build/
 # Secrets
 *.pem
 *.key
+
+# Environment files with real values
+.env.*
+!.env.example

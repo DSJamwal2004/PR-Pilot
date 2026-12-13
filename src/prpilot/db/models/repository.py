@@ -1,8 +1,9 @@
 """Repository model representing a GitHub repository registered with PR-Pilot."""
 
+from typing import Any
 from uuid import UUID
 
-from sqlalchemy import BigInteger, Boolean, String
+from sqlalchemy import JSON, BigInteger, Boolean, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from prpilot.core.ids import generate_uuid
@@ -67,6 +68,13 @@ class Repository(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         nullable=False,
         default=True,
         comment="Whether the repository is actively enabled in PR-Pilot",
+    )
+
+    review_settings: Mapped[dict[str, Any]] = mapped_column(
+        JSON,
+        nullable=False,
+        default=dict,
+        comment="Repository-level review configuration (admin-managed)",
     )
 
     def __repr__(self) -> str:

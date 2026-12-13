@@ -13,3 +13,4 @@ class WebhookResponse(BaseModel):
     event: str
     message: str | None = None
     task_id: UUID | None = None
+    review_id: UUID | None = None

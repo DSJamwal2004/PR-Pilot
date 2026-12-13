@@ -169,7 +169,7 @@ async def test_e2e_webhook_to_worker_lifecycle(
     """
     # Configure webhook secret via app dependency override
     secret = "e2e_test_webhook_secret_key"
-    test_settings = Settings(github_webhook_secret=secret)  # type: ignore[arg-type]
+    test_settings = Settings(github_webhook_secret=secret, enable_issue_agent=True)  # type: ignore[arg-type]
     from prpilot.core.config import get_settings
     from prpilot.main import app
 

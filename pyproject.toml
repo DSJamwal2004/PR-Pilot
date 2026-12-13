@@ -1,7 +1,7 @@
 [project]
 name = "pr-pilot"
-version = "0.1.0"
-description = "A controlled AI software engineering agent"
+version = "0.2.0"
+description = "AI pull request review assistant with evidence-grounded findings"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
@@ -20,7 +20,21 @@ dependencies = [
     "httpx>=0.28.1",
     "anthropic>=1.11.0",
     "openai>=3.22.1",
+    "pyjwt[crypto]>=2.8",
+    "cryptography>=42",
+    "pyyaml>=6.0",
+    "ruff>=0.5.0",
 ]
+
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/prpilot"]
+
+[project.scripts]
+prpilot = "prpilot.cli:main"
 
 [project.optional-dependencies]
 dev = [
@@ -39,6 +53,14 @@ target-version = "py312"
 select = ["E", "F", "I", "UP", "N"]
 ignore = []
 
+[tool.ruff.lint.per-file-ignores]
+# Long regex literals and prompt prose are clearer unwrapped.
+"src/prpilot/review/prompts.py" = ["E501"]
+"src/prpilot/review/analyzers/injection.py" = ["E501"]
+# Test/evaluation fixtures embed source files verbatim.
+"evaluation/review_eval/corpus.py" = ["E501"]
+"tests/support/seeded.py" = ["E501"]
+
 [tool.mypy]
 strict = true
 ignore_missing_imports = true
@@ -47,7 +69,7 @@ exclude = ["evaluation/workspaces"]
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
-pythonpath = ["src", "."]
+pythonpath = ["src", ".", "tests"]
 addopts = "--ignore=tests/demo_repo"
 
 [dependency-groups]

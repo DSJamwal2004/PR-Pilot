@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>PR-Pilot</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="app.css">
+  <script src="app.js" defer></script>
+</head>
+<body class="signed-out">
+  <aside class="sidebar" id="sidebar" hidden>
+    <a class="brand" href="#/" aria-label="PR-Pilot home">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <defs>
+          <linearGradient id="bm" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#6e6ef7"/>
+            <stop offset="1" stop-color="#b15ce6"/>
+          </linearGradient>
+        </defs>
+        <rect width="32" height="32" rx="9" fill="url(#bm)"/>
+        <path d="M10 22V10h6.5a4 4 0 0 1 0 8H10" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M17.5 21.5l2.5 2.5 4.5-5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>PR-Pilot</span>
+    </a>
+    <nav id="nav" aria-label="Main"></nav>
+    <div class="sidebar-foot">
+      <div id="user" class="user"></div>
+    </div>
+  </aside>
+  <main id="main" tabindex="-1"><div class="boot"><div class="spinner"></div></div></main>
+  <div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

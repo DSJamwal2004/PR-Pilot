@@ -1,10 +1,30 @@
 import asyncio
 import logging
+import os
 import shlex
+import sys
 
 from prpilot.sandbox.models import ExecResult, SandboxError, SandboxProfile
 
 logger = logging.getLogger(__name__)
+
+
+def container_user_args() -> list[str]:
+    """``--user`` arguments so the sandbox can write to the host-owned bind mounts.
+
+    On Linux the workspace and output directories belong to the worker's own user (and
+    temporary directories are mode 0700), so a container running as the image's fixed
+    UID 10001 cannot write to them. Running as the worker's UID:GID keeps the container
+    non-root while making the mounts writable. A worker running as root keeps the image's
+    non-root user instead: root is never passed through. On Windows and macOS, Docker
+    Desktop maps file ownership itself, so the image's user is kept.
+    """
+    if sys.platform == "win32" or sys.platform == "darwin":
+        return []
+    uid, gid = os.getuid(), os.getgid()
+    if uid == 0:
+        return []
+    return ["--user", f"{uid}:{gid}"]
 
 
 class SandboxExecutor:
@@ -60,6 +80,7 @@ class SandboxExecutor:
             f"prpilot.run_id={self.run_id}",
             "--label",
             f"prpilot.exec_id={self.exec_id}",
+            *container_user_args(),
             profile.image,
         ]
 

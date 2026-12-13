@@ -54,7 +54,7 @@ class TaskService:
 
         # 1. Check idempotency if dedupe_key already exists
         existing_job = await self.jobs.get_by_dedupe_key(dedupe_key)
-        if existing_job is not None:
+        if existing_job is not None and existing_job.run_id is not None:
             existing_run = await self.runs.get_by_id(existing_job.run_id)
             if existing_run is not None:
                 existing_task = await self.tasks.get_by_id(existing_run.task_id)
@@ -153,7 +153,7 @@ class TaskService:
 
         # 2. Check dedupe_key idempotency
         existing_job = await self.jobs.get_by_dedupe_key(resolved_dedupe_key)
-        if existing_job is not None:
+        if existing_job is not None and existing_job.run_id is not None:
             existing_run = await self.runs.get_by_id(existing_job.run_id)
             if existing_run is not None:
                 return existing_run, existing_job

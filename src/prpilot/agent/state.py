@@ -41,6 +41,8 @@ class AgentState(TypedDict, total=False):
     commit_sha: str | None
     branch_name: str | None
     pr_number: int | None
+    pushed: bool
+    base_branch: str | None
 
     # LLM execution metrics
     llm_metrics: dict[str, Any] | None

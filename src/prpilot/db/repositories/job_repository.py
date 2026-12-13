@@ -42,7 +42,8 @@ class JobRepository(BaseRepository[Job]):
         """Lease the next available job using FOR UPDATE SKIP LOCKED (SYSTEM_DESIGN.md §2)."""
         # A job is available if it's pending, or leased but expired, and attempts < max_attempts
         available_condition = or_(
-            Job.status == JobStatus.PENDING.value,
+            (Job.status == JobStatus.PENDING.value)
+            & or_(Job.available_at.is_(None), Job.available_at <= now),
             (Job.status == JobStatus.LEASED.value) & (Job.lease_expires_at <= now),
         )
 
@@ -117,6 +118,24 @@ class JobRepository(BaseRepository[Job]):
         else:
             job.status = JobStatus.FAILED.value
         job.lease_expires_at = None
+        await self.flush()
+        return True
+
+    async def retry_later(
+        self, job_id: UUID, worker_id: str, now: datetime, delay_seconds: float, error: str
+    ) -> bool:
+        """Release a leased job for another attempt after a backoff, or mark it dead."""
+        job = await self.get_by_id(job_id)
+        if job is None or job.status != JobStatus.LEASED.value or job.worker_id != worker_id:
+            return False
+        job.last_error = error[:1000]
+        job.lease_expires_at = None
+        job.worker_id = None
+        if job.attempts >= job.max_attempts:
+            job.status = JobStatus.DEAD.value
+        else:
+            job.status = JobStatus.PENDING.value
+            job.available_at = now + timedelta(seconds=delay_seconds)
         await self.flush()
         return True
 

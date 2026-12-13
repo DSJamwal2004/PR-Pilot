@@ -1,10 +1,11 @@
+# Local development dependencies. Postgres is bound to localhost only.
 services:
   postgres:
     image: postgres:16-alpine
     container_name: prpilot-postgres
     restart: unless-stopped
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${PRPILOT_PG_PORT:-55439}:5432"
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres

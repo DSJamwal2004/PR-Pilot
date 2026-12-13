@@ -149,7 +149,7 @@ async def test_get_repository_api_endpoints(
     test_session: AsyncSession,
 ) -> None:
     # 1. Non-existent repository returns 404
-    resp = await client.get("/api/v1/repositories/missing-owner/missing-repo")
+    resp = await client.get("/api/v1/repositories/by-name/missing-owner/missing-repo")
     assert resp.status_code == 404
     assert resp.json()["error"] == "REPOSITORY_NOT_FOUND"
 
@@ -168,7 +168,7 @@ async def test_get_repository_api_endpoints(
     await test_session.commit()
 
     # 3. Retrieve by owner and repo
-    resp = await client.get("/api/v1/repositories/octo-org/pilot-target")
+    resp = await client.get("/api/v1/repositories/by-name/octo-org/pilot-target")
     assert resp.status_code == 200
     data = resp.json()
     assert data["full_name"] == "octo-org/pilot-target"
