@@ -398,7 +398,42 @@ class ReviewPipeline:
         for item in chunk:
             if item.file.state == "pending":
                 item.file.state = "reviewed"
+        for _ in range(self.settings.review_passes - 1):
+            if not self._budget_left():
+                break
+            if not await self._look_again(user, value):
+                break
         return value
+
+    async def _look_again(self, user: str, value: ChunkReview) -> bool:
+        """Ask for what the previous pass missed and add it to ``value``.
+
+        Models tend to stop after the first problem or two in a batch. Returns False when
+        there was nothing to add, so further passes can be skipped.
+        """
+        found = "\n".join(f"- {f.path}:{f.start_line} {f.title}" for f in value.findings)
+        try:
+            extra: ChunkReview = await self._structured(
+                "review",
+                self.provider,
+                prompts.review_system_prompt(self.rs, self.nonce),
+                user
+                + "\n\n"
+                + prompts.second_look(
+                    prompts.untrusted(
+                        self.nonce, "already-reported", self._clean(found or "(none)")
+                    )
+                ),
+                ChunkReview,
+            )
+        except LLMError as exc:
+            # The first pass stands on its own; say that the extra one did not happen.
+            note = f"The second look failed for some files: {exc.message[:120]}"
+            if note not in self.limitations:
+                self.limitations.append(note)
+            return False
+        value.findings.extend(extra.findings)
+        return bool(extra.findings)
 
     async def _verify(self, findings: list[Finding], files: dict[str, ReviewFile]) -> list[Finding]:
         if not findings or not self.settings.review_verify or not self._budget_left():

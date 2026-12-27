@@ -1,16 +1,16 @@
 # PR-Pilot: Test Report
 
-_Run on 2026-12-27, Windows 11, Python 3.12, PostgreSQL 16 (Docker), branch `fix/transient-llm-errors`._
+_Run on 2026-12-27, Windows 11, Python 3.12, PostgreSQL 16 (Docker), branch `feat/real-pr-benchmark`._
 
 ## 1. Summary
 
 | Gate | Command | Result |
 |---|---|---|
 | Lint | `uv run ruff check .` | All checks passed |
-| Format | `uv run ruff format --check .` | 291 files formatted |
+| Format | `uv run ruff format --check .` | 293 files formatted |
 | Types | `uv run mypy --strict src/` | No issues in 117 source files |
 | Architecture | `uv run lint-imports --no-cache` | 5 contracts kept, 0 broken |
-| Tests | `uv run pytest` with `PRPILOT_TEST_DATABASE_URL` set | **309 passed**, 1 skipped (the opt-in live GitHub test), 0 failed |
+| Tests | `uv run pytest` with `PRPILOT_TEST_DATABASE_URL` set | **317 passed**, 1 skipped (the opt-in live GitHub test), 0 failed |
 | Coverage | `--cov=prpilot` | 89% of statements overall. Earlier reports said 82%; part of the gap was a measurement error (code after a database `await` was counted as not run), fixed with `concurrency = ["thread", "greenlet"]` |
 | Migrations | `alembic upgrade head` → `alembic check` → `downgrade -1` → `upgrade head` (Postgres); upgrade on SQLite in tests | No drift between models and migrations |
 | Dependency audit | `pip-audit --strict` on the locked runtime set | 0 open; 4 orjson advisories accepted with no upstream fix (R-17) |
@@ -23,8 +23,8 @@ Without `PRPILOT_TEST_DATABASE_URL`, the 3 PostgreSQL tests skip themselves, and
 | Area | Files | Tests | What is proven |
 |---|---|---|---|
 | Review engine units | `tests/review/test_engine_units.py` | 22 | Diff parsing (renames, binary, no-newline, commentable lines), classification, secret masking, injection markers, validator (bad path/line/evidence → rejected; re-anchoring), dedupe, `.prpilot.yml` may only tighten settings |
-| Pipeline end-to-end | `tests/review/test_pipeline.py` | 5 | Real git repo + real analysers + scripted model: true defects kept with evidence; a hallucinated finding and a wrong-file finding rejected; partial status when files are skipped; static-only mode |
-| LLM adapters | `tests/review/test_providers.py` | 8 | Anthropic and OpenAI-compatible adapters through the **real SDK clients** over a mocked transport: exact wire request (structured-output schema, effort, refusal fallback beta, no tools), response/usage mapping, refusal and rate-limit/auth error mapping, settings factory |
+| Pipeline end-to-end | `tests/review/test_pipeline.py` | 8 | Real git repo + real analysers + scripted model: true defects kept with evidence; a hallucinated finding and a wrong-file finding rejected; partial status when files are skipped; static-only mode; a second pass adds findings, and if it fails the first pass is kept |
+| LLM adapters | `tests/review/test_providers.py` | 15 | Anthropic and OpenAI-compatible adapters through the **real SDK clients** over a mocked transport: exact wire request (structured-output schema, effort, refusal fallback beta, no tools), response/usage mapping, refusal and rate-limit/auth error mapping, settings factory; effort sent to OpenAI-compatible models and dropped if unsupported; thinking tokens counted |
 | CLI | `tests/review/test_cli.py` | 4 | `prpilot review` on a real repo: JSON/markdown output, `--fail-on` exit code 2, masked secrets, unknown ref is a clean error |
 | Access control | `tests/api/test_access_control.py` | 8 | 401 without auth; foreign repos and reviews are 404; read users cannot act; settings changes are admin-only, validated (422 on bad values) and audited; manual review requests are idempotent and rate-limited |
 | Publishing and webhooks | `tests/api/test_publish_and_webhooks.py` | 10 | Preview posts nothing; `confirm` required; only `event: COMMENT`; pinned `commit_id`; second publish 409; dismissed findings excluded; stale head blocked unless allowed; 422 inline → summary-only fallback; GitHub failure recorded; signed `pull_request` webhooks queue, dedupe, supersede (cancel) and close; bad signature 401; auto-publish modes (manual / summary / full) and idempotent retry |
@@ -35,7 +35,7 @@ Without `PRPILOT_TEST_DATABASE_URL`, the 3 PostgreSQL tests skip themselves, and
 | GitHub fetch | `tests/review/test_github_source.py` | 12 | A real `git fetch` from a local remote: exact commits, moved head, pull-ref fallback, invalid SHA rejected, token not stored, clone deleted |
 | Busy models | `test_fallback.py`, `test_providers.py`, `test_review_worker.py` | | 5xx and 429 are transient; provider wait times honoured; review requeued, then recovered; fallback disclosed; permanent errors not hidden |
 | Production start-up | `tests/test_runtime_validation.py` | 8 | Default, short or missing secrets are refused |
-| Evaluation harness | `tests/test_review_eval.py` | 3 | Scorer maths, line-validity check, corpus line numbers point at real code |
+| Evaluation harness | `tests/test_review_eval.py`, `tests/test_external_eval.py` | 6 | Scorer maths for both benchmarks, line-validity check, corpus line numbers point at real code |
 | Pre-existing suites | `tests/test_*.py`, `tests/agent`, `tests/e2e`, `tests/sandbox`, `tests/worker/test_worker.py` | 134 | GitHub client/auth/webhooks, queue, repositories, migrations, legacy agent (with sandbox security tests), all still passing after the fixes in ADR-001; plus a new check that git push never puts the token in argv (audit H-4) |
 
 Coverage of the modules that matter most:
@@ -89,10 +89,34 @@ Two scorer and engine issues were found and fixed while building this baseline:
 | Tokens | 38.5k in, 10.2k out for all 16 |
 
 How to read this:
-- **It is one run on a small, synthetic set.** Expect lower numbers on real pull requests.
+- **It is one run on a small, synthetic set, and it is far too easy.** On real pull requests the same version found 5% to 8% of the bugs (§3.3). Use §3.3 to judge review quality.
 - **It scores the whole product, not the model alone.** Of the 14 hits, 11 came from the model and 3 from static checks. In the failed review, the static checks found the defect.
 - **The prompt was adjusted on this same set.** An earlier run the same day had 2 false positives, both suggesting error handling where letting the exception propagate was reasonable. The review prompt now rules that out, so the precision figure is not independent evidence.
 - **`gemini-3.5-flash`, the configured default, could not be measured.** It returned 503 "high demand" on every attempt that day.
+
+### 3.3 Real pull requests, measured
+
+Dataset: [Qodo/PR-Review-Bench](https://huggingface.co/datasets/Qodo/PR-Review-Bench) (MIT), which injects verified defects into merged pull requests of open-source projects. Harness: `evaluation/review_eval/external.py`. Model: `gemini-3.5-flash-lite`, 2026-12-27. Results: `evaluation/review_eval/results/real-prs-gemini-3.5-flash-lite.json`.
+
+**Prefect, held out** (13 PRs, 40 bugs). The setups were fixed before scoring, and individual findings were never inspected:
+
+| Setup | Bugs found | Findings | Matching no known defect | Tokens in / out |
+|---|---|---|---|---|
+| Before | 2 (5%) | 3 | 0 | 475k / 9k |
+| Default: effort `medium`, 1 pass | **13 (33%)** | 15 | 1 | 500k / 64k |
+| Thorough: effort `high`, `PRPILOT_REVIEW_PASSES=2` | **20 (50%)** | 26 | 4 | 910k / 185k |
+
+**Dify, used for tuning** (13 PRs, 38 bugs): 3 bugs (8%) before, 12 (32%) with the thorough setup.
+
+The main cause of the low "before" score: `PRPILOT_LLM_EFFORT` was silently ignored for OpenAI-compatible providers, so Gemini answered almost without thinking. The setting is now sent, the prompt asks for a step-by-step check of each change, and an optional second pass looks for what the first missed.
+
+How to read this:
+- **At least half of the bugs are still missed.** PR-Pilot supports a human reviewer; it does not replace one.
+- **Each setup ran once.** Counting bugs and rule violations together, the default setup found 13 issues that "before" missed and lost none, which is a clear difference. The thorough setup found 10 more and lost 2, which is less certain.
+- **A hit needs** the right file, a place within 10 lines, and an LLM judge's agreement that both describe the same problem. The judge is the same small model and can be wrong.
+- **Findings that match no known defect are not all false alarms.** Some may be real problems the dataset does not list.
+- **Rule violations are not counted as bugs.** The dataset also has project-rule violations (22 in Prefect), but PR-Pilot was not given the rules. It found 1, 3 and 4 of them.
+- **Other models are not measured.**
 
 ## 4. Performance and cost
 

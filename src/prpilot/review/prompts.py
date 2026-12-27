@@ -80,8 +80,25 @@ def review_system_prompt(settings: ReviewSettings, nonce: str) -> str:
 {_security_rules(nonce)}
 
 WHAT TO REPORT
-Report real problems in the changed code that a strong reviewer would raise. Focus areas:
+Report every real problem in the changed code that a strong reviewer would raise. Focus areas:
 {focus}
+
+HOW TO REVIEW
+Work through every hunk of every file before answering; do not stop at the first problem.
+- Compare removed lines with their replacements: was a check, argument, conversion, default,
+  await or ordering lost or changed? Does the new code still do what the old code did,
+  apart from the change the PR describes?
+- For each changed call, check the arguments against the callee: right variable, right
+  order, right type, right unit, required arguments present.
+- For each changed condition, work out what happens on both sides, including None, empty,
+  zero, error and repeated inputs.
+- Trace each new variable from where it is set to where it is used. Look for near-identical
+  names used in the wrong place, and for return values that break the declared type.
+- Check the order of steps with side effects (commit, publish, register, mark as done).
+- Check that names, keys, parameters and types agree across the files shown.
+One finding per distinct problem, even when several are close together. A second reviewer
+checks every finding, so report a specific, evidenced concern with an honest confidence
+instead of leaving it out.
 
 EVIDENCE REQUIREMENTS (findings that violate these are discarded automatically):
 - path must be one of the files shown in this request.
@@ -97,8 +114,8 @@ EVIDENCE REQUIREMENTS (findings that violate these are discarded automatically):
 DO NOT REPORT: formatting, naming or import-order nitpicks, missing docstrings, issues
 already listed under "Deterministic analyser findings", issues only in removed lines,
 generic advice not tied to a specific line, or a "missing" try/except where letting the
-exception propagate is reasonable (absent file, unset environment variable). Returning
-zero findings is correct when the change is sound.
+exception propagate is reasonable (absent file, unset environment variable). Return zero
+findings only after checking every hunk and finding the change sound.
 
 {SEVERITY_GUIDE}
 
@@ -109,6 +126,15 @@ clear; otherwise "".
 TEST SUGGESTIONS: list up to 3 concrete missing tests for behaviour changed here (scenario,
 why it matters, short example test code in the project's language/framework). Empty list
 if the change is adequately tested or untestable.{_guidelines_block(settings, nonce)}"""
+
+
+def second_look(already_reported: str) -> str:
+    return f"""SECOND LOOK. A first pass over these files reported only the following:
+{already_reported}
+Do not repeat these. First passes usually miss problems, most often in the hunks and functions
+the list above does not mention. Go through those one at a time and compare each with the
+removed code, its callers and its declared types. Return only additional problems, or no
+findings if there are none."""
 
 
 def analysis_system_prompt(nonce: str) -> str:

@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 INSECURE_DEFAULT_SECRET = "change-me-in-production-session-secret-32-chars"
@@ -101,6 +101,8 @@ class Settings(BaseSettings):
     review_token_budget: int = 600_000
     review_min_confidence: float = 0.5
     review_verify: bool = True
+    # How often each batch of files is read. Later passes ask only for what was missed.
+    review_passes: int = Field(default=1, ge=1, le=3)
     review_job_timeout_seconds: int = 1800
 
     # Worker

@@ -20,12 +20,13 @@ _Last updated: 2026-12-27. Runs locally against real GitHub pull requests; not d
 | Finding code context: each finding stores a line-numbered, secret-redacted excerpt of the code around it (migration `b5c1e2f3a4d6`) | Working | `test_findings_carry_redacted_code_context`; migration round-trips on Postgres |
 | CLI (`prpilot review`, `create-admin`, `create-token`, `grant`) | Working | CLI tests; `create-admin` run inside the production container |
 | Worker and queue (queued / processing / completed / failed / partial / cancelled; retries, timeouts, leases) | Working | Worker tests; Postgres concurrency test; worker container started |
-| Evaluation harness (16 seeded PRs: precision, recall, FP rate, line validity, tokens, time) | Working | Static baseline and one live Gemini run recorded |
+| Evaluation harness (16 seeded PRs, plus real PRs from Qodo's PR-Review-Bench) | Working | Static baseline and live Gemini runs recorded |
+| Bug-finding quality on real PRs (`gemini-3.5-flash-lite`, 13 held-out PRs) | 33% of bugs with default settings, 50% with high effort and two passes | TEST_REPORT.md § 3.3; one run per setup |
 | Deployment (image, production compose, CI) | Verified locally | DEPLOYMENT.md § 6 |
 | Legacy issue agent | Fixed (no fabricated results; worker commits), **disabled by default** | Existing suites pass |
 
 Quality gates (details in TEST_REPORT.md):
-- 309 tests passing, 1 opt-in test skipped.
+- 317 tests passing, 1 opt-in test skipped.
 - Coverage 89%.
 - `mypy --strict` clean on 117 files; ruff clean; 5 of 5 import contracts kept.
 
@@ -36,6 +37,7 @@ Quality gates (details in TEST_REPORT.md):
 
 ## Known limitations
 
+- **Many bugs are missed.** At least half on real pull requests with the model measured so far. A clean review does not mean a clean change.
 - **Python-first static analysis.** Ruff covers Python. Other languages get secret and injection-marker scanning plus the LLM review.
 - **Request-size limit.** It is enforced by `Content-Length`; set a proxy body limit (R-19).
 - **Single context retrieval strategy.** It is symbol- and enclosing-scope-based, with no embeddings index.
