@@ -75,5 +75,12 @@ addopts = "--ignore=tests/demo_repo"
 [dependency-groups]
 dev = [
     "aiosqlite>=0.22.1",
+    "playwright>=1.66.1",
     "pytest-cov>=7.1.0",
 ]
+
+[tool.coverage.run]
+source = ["prpilot"]
+# SQLAlchemy's async engine switches greenlets; without this, code after a database await
+# is wrongly reported as not covered.
+concurrency = ["thread", "greenlet"]

@@ -18,6 +18,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import structlog
+
 from prpilot.core.aio import run as run_async
 from prpilot.core.config import get_settings
 from prpilot.core.errors import PRPilotError
@@ -257,6 +259,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    # Logs go to stderr so that stdout holds only the report or token (safe to redirect).
+    structlog.configure(logger_factory=lambda *_: structlog.PrintLogger(sys.stderr))
     try:
         return int(run_async(args.func(args)))
     except PRPilotError as exc:

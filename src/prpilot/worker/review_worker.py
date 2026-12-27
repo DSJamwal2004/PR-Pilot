@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import time
 import uuid
 from datetime import UTC, datetime
 
@@ -17,9 +18,13 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from prpilot.core.config import Settings
 from prpilot.db.models.job import Job, JobKind, JobStatus
 from prpilot.db.repositories.job_repository import JobRepository
+from prpilot.services.auth_service import AuthService
 from prpilot.services.review_service import RetryableReviewError, ReviewExecutor
 
 logger = structlog.get_logger(__name__)
+
+ERROR_PAUSE_SECONDS = 2.0
+PURGE_INTERVAL_SECONDS = 3600.0
 
 
 def _now() -> datetime:
@@ -91,7 +96,9 @@ class ReviewWorker:
         heartbeat = asyncio.create_task(self._heartbeat(job.id))
         try:
             status = await asyncio.wait_for(
-                self.executor.execute(job.review_id),
+                self.executor.execute(
+                    job.review_id, final_attempt=job.attempts >= job.max_attempts
+                ),
                 timeout=self.settings.review_job_timeout_seconds,
             )
             await self._finish(job.id)
@@ -103,6 +110,7 @@ class ReviewWorker:
                     job.review_id, f"Gave up after {job.attempts} attempts: {exc.message}"
                 )
             else:
+                await self.executor.mark_waiting(job.review_id, exc.message)
                 logger.warning("worker.review_retry", error=exc.message)
         except TimeoutError:
             await self._finish(job.id)
@@ -128,6 +136,14 @@ class ReviewWorker:
         for review_id in dead:
             await self.executor.mark_failed(review_id, "Worker lease expired too many times.")
 
+    async def purge(self) -> None:
+        """Delete sign-in sessions that expired over a week ago."""
+        async with self.session_factory() as session:
+            removed = await AuthService(session, self.settings).purge_expired_sessions()
+            await session.commit()
+        if removed:
+            logger.info("worker.sessions_purged", count=removed)
+
     async def run_once(self) -> bool:
         """Lease and process one job. Returns False when the queue was empty."""
         job = await self._lease()
@@ -139,11 +155,15 @@ class ReviewWorker:
     async def run_forever(self) -> None:
         logger.info("worker.started", worker_id=self.worker_id)
         iterations = 0
+        next_purge = time.monotonic()
         while not self._stop.is_set():
             try:
                 if iterations % 60 == 0:
                     await self.reap()
                 iterations += 1
+                if time.monotonic() >= next_purge:
+                    next_purge = time.monotonic() + PURGE_INTERVAL_SECONDS
+                    await self.purge()
                 if not await self.run_once():
                     with contextlib.suppress(TimeoutError):
                         await asyncio.wait_for(
@@ -151,5 +171,5 @@ class ReviewWorker:
                         )
             except Exception:
                 logger.exception("worker.loop_error")
-                await asyncio.sleep(2)
+                await asyncio.sleep(ERROR_PAUSE_SECONDS)
         logger.info("worker.stopped", worker_id=self.worker_id)

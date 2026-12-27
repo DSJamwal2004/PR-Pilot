@@ -30,7 +30,9 @@ class MeOut(BaseModel):
 
 
 class TokenLoginIn(BaseModel):
-    token: str = Field(min_length=10, max_length=200)
+    # Any non-empty text: a mistyped token should be reported as invalid (401), not as a
+    # malformed request.
+    token: str = Field(min_length=1, max_length=200)
 
 
 class TokenCreateIn(BaseModel):

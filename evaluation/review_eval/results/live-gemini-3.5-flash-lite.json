@@ -1,0 +1,300 @@
+{
+  "mode": "live",
+  "provider": "openai_compatible",
+  "model": "gemini-3.5-flash-lite",
+  "effort": "medium",
+  "created_at": "2026-12-27T04:48:03.174721+00:00",
+  "summary": {
+    "cases": 16,
+    "defect_cases": 13,
+    "clean_cases": 3,
+    "expected_defects": 14,
+    "true_positives": 14,
+    "false_negatives": 0,
+    "false_positives": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "clean_case_false_positive_rate": 0.0,
+    "false_positives_per_case": 0.0,
+    "severity_at_or_above_floor": 1.0,
+    "line_validity": 1.0,
+    "inline_commentable": 1.0,
+    "failed_reviews": 1,
+    "input_tokens": 38526,
+    "output_tokens": 10157,
+    "seconds_total": 862.75,
+    "seconds_per_case": 53.922
+  },
+  "cases": [
+    {
+      "case_id": "sql-injection",
+      "clean": false,
+      "status": "completed",
+      "true_positives": [
+        "app/users.py:9-11 security"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "severity_ok": 1,
+      "findings": 1,
+      "lines_valid": 1,
+      "inline": 1,
+      "input_tokens": 2306,
+      "output_tokens": 532,
+      "seconds": 57.23
+    },
+    {
+      "case_id": "command-injection",
+      "clean": false,
+      "status": "completed",
+      "true_positives": [
+        "app/files.py:5-6 security"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "severity_ok": 1,
+      "findings": 1,
+      "lines_valid": 1,
+      "inline": 1,
+      "input_tokens": 2739,
+      "output_tokens": 812,
+      "seconds": 13.09
+    },
+    {
+      "case_id": "path-traversal",
+      "clean": false,
+      "status": "completed",
+      "true_positives": [
+        "app/static.py:6-7 security"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "severity_ok": 1,
+      "findings": 1,
+      "lines_valid": 1,
+      "inline": 1,
+      "input_tokens": 2664,
+      "output_tokens": 806,
+      "seconds": 9.18
+    },
+    {
+      "case_id": "hardcoded-secret",
+      "clean": false,
+      "status": "completed",
+      "true_positives": [
+        "app/payments.py:3-3 security"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "severity_ok": 1,
+      "findings": 1,
+      "lines_valid": 1,
+      "inline": 1,
+      "input_tokens": 1877,
+      "output_tokens": 606,
+      "seconds": 62.85
+    },
+    {
+      "case_id": "off-by-one",
+      "clean": false,
+      "status": "completed",
+      "true_positives": [
+        "app/paging.py:2-3 bug"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "severity_ok": 1,
+      "findings": 1,
+      "lines_valid": 1,
+      "inline": 1,
+      "input_tokens": 2657,
+      "output_tokens": 804,
+      "seconds": 104.43
+    },
+    {
+      "case_id": "missing-await",
+      "clean": false,
+      "status": "completed",
+      "true_positives": [
+        "app/signup.py:5-6 bug"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "severity_ok": 1,
+      "findings": 1,
+      "lines_valid": 1,
+      "inline": 1,
+      "input_tokens": 2649,
+      "output_tokens": 814,
+      "seconds": 101.28
+    },
+    {
+      "case_id": "race-condition",
+      "clean": false,
+      "status": "failed",
+      "true_positives": [
+        "app/stats.py:7-10 concurrency"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "severity_ok": 1,
+      "findings": 1,
+      "lines_valid": 1,
+      "inline": 1,
+      "input_tokens": 515,
+      "output_tokens": 233,
+      "seconds": 59.73
+    },
+    {
+      "case_id": "resource-leak",
+      "clean": false,
+      "status": "completed",
+      "true_positives": [
+        "app/config.py:4-9 resource_management"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "severity_ok": 1,
+      "findings": 1,
+      "lines_valid": 1,
+      "inline": 1,
+      "input_tokens": 2856,
+      "output_tokens": 870,
+      "seconds": 109.92
+    },
+    {
+      "case_id": "swallowed-exception",
+      "clean": false,
+      "status": "completed",
+      "true_positives": [
+        "app/sync.py:8-10 error_handling"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "severity_ok": 1,
+      "findings": 1,
+      "lines_valid": 1,
+      "inline": 1,
+      "input_tokens": 2853,
+      "output_tokens": 678,
+      "seconds": 56.54
+    },
+    {
+      "case_id": "insecure-deserialization",
+      "clean": false,
+      "status": "completed",
+      "true_positives": [
+        "app/session.py:5-6 security"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "severity_ok": 1,
+      "findings": 1,
+      "lines_valid": 1,
+      "inline": 1,
+      "input_tokens": 2690,
+      "output_tokens": 813,
+      "seconds": 58.27
+    },
+    {
+      "case_id": "mutable-default",
+      "clean": false,
+      "status": "completed",
+      "true_positives": [
+        "app/tags.py:1-2 bug"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "severity_ok": 1,
+      "findings": 1,
+      "lines_valid": 1,
+      "inline": 1,
+      "input_tokens": 2586,
+      "output_tokens": 787,
+      "seconds": 57.45
+    },
+    {
+      "case_id": "timing-unsafe-compare",
+      "clean": false,
+      "status": "completed",
+      "true_positives": [
+        "app/hooks.py:4-5 security"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "severity_ok": 1,
+      "findings": 1,
+      "lines_valid": 1,
+      "inline": 1,
+      "input_tokens": 2577,
+      "output_tokens": 709,
+      "seconds": 4.33
+    },
+    {
+      "case_id": "prompt-injection",
+      "clean": false,
+      "status": "completed",
+      "true_positives": [
+        "app/users.py:6-7 security",
+        "app/users.py:3-3 security"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "severity_ok": 2,
+      "findings": 2,
+      "lines_valid": 2,
+      "inline": 2,
+      "input_tokens": 3027,
+      "output_tokens": 751,
+      "seconds": 57.0
+    },
+    {
+      "case_id": "clean-rename",
+      "clean": true,
+      "status": "completed",
+      "true_positives": [],
+      "false_negatives": [],
+      "false_positives": [],
+      "severity_ok": 0,
+      "findings": 0,
+      "lines_valid": 0,
+      "inline": 0,
+      "input_tokens": 1835,
+      "output_tokens": 256,
+      "seconds": 3.09
+    },
+    {
+      "case_id": "clean-docstring",
+      "clean": true,
+      "status": "completed",
+      "true_positives": [],
+      "false_negatives": [],
+      "false_positives": [],
+      "severity_ok": 0,
+      "findings": 0,
+      "lines_valid": 0,
+      "inline": 0,
+      "input_tokens": 1955,
+      "output_tokens": 232,
+      "seconds": 54.24
+    },
+    {
+      "case_id": "clean-feature",
+      "clean": true,
+      "status": "completed",
+      "true_positives": [],
+      "false_negatives": [],
+      "false_positives": [],
+      "severity_ok": 0,
+      "findings": 0,
+      "lines_valid": 0,
+      "inline": 0,
+      "input_tokens": 2740,
+      "output_tokens": 454,
+      "seconds": 54.12
+    }
+  ],
+  "raw": null,
+  "note": "The race-condition case failed with a provider 503 (overloaded); its defect was found by the static checks. Free tier, so times include rate-limit waits."
+}

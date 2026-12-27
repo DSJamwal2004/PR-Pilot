@@ -16,7 +16,7 @@ from prpilot.core.config import Settings
 # call through an exception message.
 _SECRET_RE = re.compile(
     r"(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_\-]{16,}"
-    r"|AIza[0-9A-Za-z_\-]{30,}|prp_[A-Za-z0-9_\-]{20,}|x-access-token:[^@\s]+"
+    r"|AIza[0-9A-Za-z_\-]{30,}|\bAQ\.[0-9A-Za-z_\-]{40,}|prp_[A-Za-z0-9_\-]{20,}|x-access-token:[^@\s]+"
     r"|(?i:bearer|basic)\s+[A-Za-z0-9+/=._\-]{16,})"
 )
 

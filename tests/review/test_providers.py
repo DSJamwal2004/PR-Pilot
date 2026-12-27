@@ -17,7 +17,14 @@ import openai
 import pytest
 
 from prpilot.core.config import Settings
-from prpilot.core.errors import ConfigurationError, LLMError, LLMRateLimitError, LLMRefusalError
+from prpilot.core.errors import (
+    TRANSIENT_LLM_ERRORS,
+    ConfigurationError,
+    LLMError,
+    LLMRateLimitError,
+    LLMRefusalError,
+    LLMUnavailableError,
+)
 from prpilot.llm import create_provider
 from prpilot.llm.anthropic_provider import AnthropicProvider
 from prpilot.llm.base import LLMRequest
@@ -194,3 +201,119 @@ def test_create_provider_from_settings() -> None:
     assert isinstance(create_provider(compat), OpenAICompatibleProvider)
     with pytest.raises(ConfigurationError):
         create_provider(Settings(**base, llm_provider="scripted"))  # type: ignore[arg-type]
+
+
+# ------------------------------------------------------------ transient errors
+
+
+@pytest.mark.parametrize("status", [500, 503])
+async def test_openai_compatible_5xx_is_transient(status: int) -> None:
+    provider = OpenAICompatibleProvider(
+        model="m",
+        client=openai.AsyncOpenAI(
+            api_key="k",
+            base_url="http://llm.test/v1",
+            max_retries=0,
+            http_client=_transport([], lambda r: httpx.Response(status, json={"error": "busy"})),
+        ),
+    )
+    with pytest.raises(LLMUnavailableError):
+        await provider.complete(REQUEST)
+
+
+async def test_openai_compatible_unreachable_is_transient_but_bad_request_is_not() -> None:
+    def refuse(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("refused")
+
+    def client(respond: Callable[[httpx.Request], httpx.Response]) -> OpenAICompatibleProvider:
+        sdk = openai.AsyncOpenAI(
+            api_key="k",
+            base_url="http://llm.test/v1",
+            max_retries=0,
+            http_client=_transport([], respond),
+        )
+        return OpenAICompatibleProvider(model="m", client=sdk)
+
+    with pytest.raises(LLMUnavailableError):
+        await client(refuse).complete(REQUEST)
+    with pytest.raises(LLMError) as bad:
+        await client(lambda r: httpx.Response(400, json={"error": "bad"})).complete(REQUEST)
+    assert not isinstance(bad.value, TRANSIENT_LLM_ERRORS)
+
+
+async def test_anthropic_overloaded_is_transient() -> None:
+    provider = _anthropic(
+        [],
+        lambda r: (
+            529,
+            {"type": "error", "error": {"type": "overloaded_error", "message": "Overloaded"}},
+        ),
+    )
+    with pytest.raises(LLMUnavailableError):
+        await provider.complete(REQUEST)
+
+
+GEMINI_429 = [
+    {
+        "error": {
+            "code": 429,
+            "message": "You exceeded your current quota.\nPlease retry in 28.49184438s.",
+            "status": "RESOURCE_EXHAUSTED",
+            "details": [
+                {
+                    "violations": [
+                        {"quotaId": "GenerateRequestsPerMinutePerProjectPerModel-FreeTier"}
+                    ]
+                },
+                {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "28s"},
+            ],
+        }
+    }
+]
+
+
+def _rate_limited(
+    replies: list[httpx.Response], waits: list[float]
+) -> tuple[OpenAICompatibleProvider, list[httpx.Request]]:
+    captured: list[httpx.Request] = []
+
+    async def sleep(seconds: float) -> None:
+        waits.append(seconds)
+
+    sdk = openai.AsyncOpenAI(
+        api_key="k",
+        base_url="http://llm.test/v1",
+        max_retries=0,
+        http_client=_transport(captured, lambda r: replies.pop(0)),
+    )
+    return OpenAICompatibleProvider(model="m", client=sdk, sleep=sleep), captured
+
+
+async def test_waits_as_long_as_the_provider_asks_then_succeeds() -> None:
+    ok = {"model": "m", "choices": [{"index": 0, "message": {"content": "{}"}}]}
+    waits: list[float] = []
+    provider, captured = _rate_limited(
+        [httpx.Response(429, json=GEMINI_429), httpx.Response(200, json=ok)], waits
+    )
+    assert (await provider.complete(REQUEST)).text == "{}"
+    assert len(captured) == 2 and waits == [pytest.approx(29.5, abs=0.5)]
+
+
+async def test_rate_limit_waits_are_bounded_and_the_message_is_readable() -> None:
+    waits: list[float] = []
+    provider, captured = _rate_limited(
+        [httpx.Response(429, json=GEMINI_429) for _ in range(5)], waits
+    )
+    with pytest.raises(LLMRateLimitError) as err:
+        await provider.complete(REQUEST)
+    assert len(captured) == 3 and len(waits) == 2
+    assert err.value.message == "Provider rate limit: You exceeded your current quota."
+
+
+async def test_daily_quota_is_not_waited_for() -> None:
+    daily = json.loads(json.dumps(GEMINI_429).replace("PerMinute", "PerDay"))
+    waits: list[float] = []
+    provider, captured = _rate_limited([httpx.Response(429, json=daily)], waits)
+    with pytest.raises(LLMRateLimitError):
+        await provider.complete(REQUEST)
+    assert waits == [] and len(captured) == 1

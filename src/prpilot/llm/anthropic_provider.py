@@ -12,6 +12,7 @@ from prpilot.core.errors import (
     LLMRateLimitError,
     LLMRefusalError,
     LLMTimeoutError,
+    LLMUnavailableError,
 )
 from prpilot.llm.base import LLMRequest, LLMResponse
 
@@ -77,9 +78,11 @@ class AnthropicProvider:
         except anthropic.BadRequestError as exc:
             raise LLMError(f"Anthropic rejected the request: {exc.message}") from exc
         except anthropic.APIStatusError as exc:
-            raise LLMError(f"Anthropic API error {exc.status_code}: {exc.message}") from exc
+            # 5xx (e.g. 503 "high demand", 529 overloaded) is the provider's problem, not ours.
+            error = LLMUnavailableError if exc.status_code >= 500 else LLMError
+            raise error(f"Anthropic API error {exc.status_code}: {exc.message}") from exc
         except anthropic.APIConnectionError as exc:
-            raise LLMError(f"Could not reach Anthropic API: {exc}") from exc
+            raise LLMUnavailableError(f"Could not reach Anthropic API: {exc}") from exc
         latency_ms = int((time.monotonic() - started) * 1000)
 
         if message.stop_reason == "refusal":

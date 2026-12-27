@@ -1,22 +1,22 @@
 # PR-Pilot: Test Report
 
-_Run on 2026-12-13, Windows 11, Python 3.12, PostgreSQL 16 (Docker), branch `feat/pr-review-assistant` (uncommitted working tree)._
+_Run on 2026-12-27, Windows 11, Python 3.12, PostgreSQL 16 (Docker), branch `fix/transient-llm-errors`._
 
 ## 1. Summary
 
 | Gate | Command | Result |
 |---|---|---|
 | Lint | `uv run ruff check .` | All checks passed |
-| Format | `uv run ruff format --check .` | 276 files formatted |
-| Types | `uv run mypy --strict src/` | No issues in 113 source files |
+| Format | `uv run ruff format --check .` | 291 files formatted |
+| Types | `uv run mypy --strict src/` | No issues in 117 source files |
 | Architecture | `uv run lint-imports --no-cache` | 5 contracts kept, 0 broken |
-| Tests | `uv run pytest` with `PRPILOT_TEST_DATABASE_URL` set | **203 passed**, 1 skipped (the opt-in live GitHub test), 0 failed |
-| Coverage | `--cov=prpilot` | 82% of statements overall |
+| Tests | `uv run pytest` with `PRPILOT_TEST_DATABASE_URL` set | **309 passed**, 1 skipped (the opt-in live GitHub test), 0 failed |
+| Coverage | `--cov=prpilot` | 89% of statements overall. Earlier reports said 82%; part of the gap was a measurement error (code after a database `await` was counted as not run), fixed with `concurrency = ["thread", "greenlet"]` |
 | Migrations | `alembic upgrade head` → `alembic check` → `downgrade -1` → `upgrade head` (Postgres); upgrade on SQLite in tests | No drift between models and migrations |
 | Dependency audit | `pip-audit --strict` on the locked runtime set | 0 open; 4 orjson advisories accepted with no upstream fix (R-17) |
 | Container | build, production-mode run, full compose stack | See DEPLOYMENT.md § Verification |
 
-Without `PRPILOT_TEST_DATABASE_URL`, the 3 PostgreSQL tests skip themselves (the default run reports 200 passed). CI provides the database, so they run there.
+Without `PRPILOT_TEST_DATABASE_URL`, the 3 PostgreSQL tests skip themselves, and without Chrome or Edge the 13 browser tests do. CI provides both, so they run there.
 
 ## 2. What the tests cover
 
@@ -31,15 +31,18 @@ Without `PRPILOT_TEST_DATABASE_URL`, the 3 PostgreSQL tests skip themselves (the
 | OAuth sign-in | `tests/api/test_oauth.py` | 2 | Authorize redirect; forged state 401; bad code 502 with no user created; session cookie holds only an opaque token (hash stored); GitHub token encrypted at rest; admin login mapping; access sync incl. revocation; CSRF required for cookie writes; logout |
 | Review worker | `tests/worker/test_review_worker.py` | 4 | Queue → lease → full pipeline → persisted findings and LLM-call records; retry with backoff, then `dead` and review `failed`; crash → `failed` with the error surfaced; cancelled review not executed |
 | PostgreSQL | `tests/integration/test_postgres.py` | 3 | 6 concurrent workers × 20 jobs: no double lease (`SKIP LOCKED`); 8 racing requests for one PR head → exactly one review and one job (partial unique index); webhook delivery IDs unique |
+| Web UI in a real browser | `tests/browser/test_ui.py` | 13 | Real app, headless Chrome or Edge, GitHub faked: sign-in and sign-out, every page free of script and CSP errors, finding text never rendered as markup, filters, keyboard triage saved, publish needs preview and confirmation, stale-head confirmation, read-only users, 360 and 768 px layouts |
+| GitHub fetch | `tests/review/test_github_source.py` | 12 | A real `git fetch` from a local remote: exact commits, moved head, pull-ref fallback, invalid SHA rejected, token not stored, clone deleted |
+| Busy models | `test_fallback.py`, `test_providers.py`, `test_review_worker.py` | | 5xx and 429 are transient; provider wait times honoured; review requeued, then recovered; fallback disclosed; permanent errors not hidden |
+| Production start-up | `tests/test_runtime_validation.py` | 8 | Default, short or missing secrets are refused |
 | Evaluation harness | `tests/test_review_eval.py` | 3 | Scorer maths, line-validity check, corpus line numbers point at real code |
 | Pre-existing suites | `tests/test_*.py`, `tests/agent`, `tests/e2e`, `tests/sandbox`, `tests/worker/test_worker.py` | 134 | GitHub client/auth/webhooks, queue, repositories, migrations, legacy agent (with sandbox security tests), all still passing after the fixes in ADR-001; plus a new check that git push never puts the token in argv (audit H-4) |
 
 Coverage of the modules that matter most:
-- `review/*`: 81–100%, except `source.py` at 51%. The GitHub snapshot path needs a real clone; it is covered by local-mode tests and the API fakes.
-- `llm/*`: 85–100%.
-- `services/publish_service.py`: 85%.
-- `api/v1/reviews.py`: 62%.
-- `worker/main.py`: 0%. This is process wiring; it was exercised by running the worker container (DEPLOYMENT.md).
+- `review/source.py`: 97%. `worker/review_worker.py`: 93%.
+- `llm/openai_compat.py`: 96%. `llm/fallback.py`: 97%.
+- `services/publish_service.py`: 96%. `api/v1/reviews.py`: 92%. `cli.py`: 90%.
+- `worker/main.py`: 63%. The rest wires up the legacy agent.
 
 ## 3. AI review evaluation
 
@@ -72,17 +75,30 @@ Two scorer and engine issues were found and fixed while building this baseline:
 - Ruff's S110 (try/except/pass) was mapped to *security*. It is now *error handling*.
 - Two static rules firing on the same handler (S110 and BLE001) were reported twice. They are now merged.
 
-### 3.2 LLM review: not yet measured
+### 3.2 Static checks plus a live model, measured
 
-Running `--mode live` sends all 16 PRs to the configured provider and costs money. The project rules require the owner's approval first, so **no live model run has been made, and no LLM precision or recall is claimed**. The pipeline's LLM behaviour is verified functionally (§2) with scripted responses, not for quality.
+`python -m evaluation.review_eval.run --mode live` with `gemini-3.5-flash-lite` (Google free tier), 2026-12-27 → `evaluation/review_eval/results/live-gemini-3.5-flash-lite.json`
 
-A local model is an alternative (Ollama via `openai_compatible`). It needs the `medibot-ollama` container (stopped, belongs to another project) or a new one.
+| Metric | Value |
+|---|---|
+| Precision | **1.00** (14 TP, 0 FP) |
+| Recall | **1.00** (14 of 14) |
+| False positives on clean PRs | 0 of 3 |
+| Line validity / inline-commentable | 1.00 / 1.00 |
+| Failed reviews | 1 of 16 (provider returned 503) |
+| Tokens | 38.5k in, 10.2k out for all 16 |
+
+How to read this:
+- **It is one run on a small, synthetic set.** Expect lower numbers on real pull requests.
+- **It scores the whole product, not the model alone.** Of the 14 hits, 11 came from the model and 3 from static checks. In the failed review, the static checks found the defect.
+- **The prompt was adjusted on this same set.** An earlier run the same day had 2 false positives, both suggesting error handling where letting the exception propagate was reasonable. The review prompt now rules that out, so the precision figure is not independent evidence.
+- **`gemini-3.5-flash`, the configured default, could not be measured.** It returned 503 "high demand" on every attempt that day.
 
 ## 4. Performance and cost
 
 - Static stages: ~0.1 s per small PR (measured above).
 - Per-review LLM cost is bounded by `PRPILOT_REVIEW_TOKEN_BUDGET` (default 600k tokens). Every call is recorded in `llm_calls` with tokens and latency. An estimated cost is shown when `PRPILOT_LLM_*_COST_PER_MTOK` is set.
-- Live latency and cost per review are **not measured** (needs approved live runs).
+- Live review with `gemini-3.5-flash-lite`: 3 to 13 s per small PR when not rate limited. The free tier allows 15 requests a minute, about 5 small reviews.
 
 ## 5. Browser walkthrough of the UI (2026-12-13)
 
@@ -100,12 +116,21 @@ The walkthrough found and fixed five bugs the automated tests could not see:
 4. Filter labels read "All severitys" / "All categorys".
 5. The whole text of critical and high findings was coloured red. Now only the border and badge carry the severity colour.
 
-The UI has no automated browser tests; these checks were manual.
+These checks were manual. The browser tests in §2 now cover the main flows, and found four more bugs, all fixed:
+1. `aria-expanded` was wrong when a finding was opened from the keyboard or with "Expand all".
+2. After using `j`/`k`, Enter on a focused button toggled the highlighted finding instead of pressing the button.
+3. A mistyped token was reported as "Invalid request body or parameters".
+4. A review waiting to retry did not say why.
 
-## 6. Not verified, and why
+## 6. Live GitHub
+
+Verified on DSJamwal2004/PR-Pilot through a real GitHub App: repository sync, fetching pull requests, and publishing a COMMENT review with 4 inline comments on PR #5 (2026-12-14). On 2026-12-27 the same PR was reviewed again while the main model was overloaded: the fallback model completed the review, all 4 planted defects were found, and the clone was removed.
+
+## 7. Not verified, and why
 
 | Item | Status | Needs |
 |---|---|---|
-| Live LLM review quality, latency and cost | Not run | Approval for paid API usage, or a local model |
-| Live GitHub App: real webhook delivery, OAuth against github.com, posting a review on a real PR | Not run (fully exercised against a recorded-API fake) | A GitHub App registration and a test repository |
+| Webhook delivery from github.com | Signed payloads tested; no real delivery | A public HTTPS address |
+| OAuth sign-in against github.com | Tested against a fake | OAuth credentials for the App |
+| Live run with an Anthropic model | Adapter tested over mocked HTTP | Paid API access |
 | Hosted deployment | Not done | A hosting target |
