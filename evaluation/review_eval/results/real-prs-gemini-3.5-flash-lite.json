@@ -1,0 +1,68 @@
+{
+  "dataset": "Qodo/PR-Review-Bench (MIT)",
+  "date": "2026-12-27",
+  "review_model": "gemini-3.5-flash-lite",
+  "judge_model": "gemini-3.5-flash-lite",
+  "runs_per_setup": 1,
+  "note": "Dify was used for tuning. Prefect was held out: the setups were fixed before it was scored, and its individual findings were not inspected. 'before' ran with the effort setting ignored by the provider adapter.",
+  "runs": [
+    {
+      "repository": "dify",
+      "setup": "thorough",
+      "effort": "high",
+      "passes": 2,
+      "prs": 13,
+      "bugs": 38,
+      "bugs_found": 12,
+      "rules": 35,
+      "rules_found": 7,
+      "findings": 23,
+      "findings_not_in_ground_truth": 4
+    },
+    {
+      "repository": "prefect",
+      "setup": "before",
+      "effort": null,
+      "passes": 1,
+      "prs": 13,
+      "bugs": 40,
+      "bugs_found": 2,
+      "rules": 22,
+      "rules_found": 1,
+      "findings": 3,
+      "findings_not_in_ground_truth": 0,
+      "input_tokens": 474849,
+      "output_tokens": 9327
+    },
+    {
+      "repository": "prefect",
+      "setup": "default",
+      "effort": "medium",
+      "passes": 1,
+      "prs": 13,
+      "bugs": 40,
+      "bugs_found": 13,
+      "rules": 22,
+      "rules_found": 3,
+      "findings": 15,
+      "findings_not_in_ground_truth": 1,
+      "input_tokens": 499999,
+      "output_tokens": 63565
+    },
+    {
+      "repository": "prefect",
+      "setup": "thorough",
+      "effort": "high",
+      "passes": 2,
+      "prs": 13,
+      "bugs": 40,
+      "bugs_found": 20,
+      "rules": 22,
+      "rules_found": 4,
+      "findings": 26,
+      "findings_not_in_ground_truth": 4,
+      "input_tokens": 909688,
+      "output_tokens": 185030
+    }
+  ]
+}

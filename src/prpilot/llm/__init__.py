@@ -47,6 +47,7 @@ def _create_primary(settings: Settings) -> LLMProvider:
             base_url=settings.llm_base_url,
             timeout_seconds=settings.llm_timeout_seconds,
             json_mode=settings.llm_json_mode,
+            effort=settings.llm_effort,
         )
     raise ConfigurationError(
         f"LLM provider '{settings.llm_provider}' cannot be created from settings "

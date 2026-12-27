@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Any
 
 import anthropic
@@ -317,3 +318,45 @@ async def test_daily_quota_is_not_waited_for() -> None:
     with pytest.raises(LLMRateLimitError):
         await provider.complete(REQUEST)
     assert waits == [] and len(captured) == 1
+
+
+# ------------------------------------------------------------ reasoning effort
+
+
+async def test_effort_is_sent_and_dropped_for_models_that_reject_it() -> None:
+    captured: list[dict[str, Any]] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        captured.append(body)
+        if "reasoning_effort" in body and body["model"] == "plain":
+            error = {"error": {"message": "Unrecognized argument: reasoning_effort"}}
+            return httpx.Response(400, json=error)
+        return httpx.Response(200, json=_completion())
+
+    client = openai.AsyncOpenAI(
+        api_key="k",
+        base_url="http://llm.test/v1",
+        http_client=httpx.AsyncClient(transport=httpx.MockTransport(respond)),
+        max_retries=0,
+    )
+    provider = OpenAICompatibleProvider(model="thinker", client=client, effort="max")
+    await provider.complete(REQUEST)
+    assert captured[-1]["reasoning_effort"] == "high"
+
+    for _ in range(2):  # rejected once, then remembered
+        await provider.complete(replace(REQUEST, model="plain"))
+    assert ["reasoning_effort" in c for c in captured[1:]] == [True, False, False]
+
+
+def test_effort_setting_reaches_openai_compatible_providers() -> None:
+    settings = Settings(_env_file=None, llm_provider="openai_compatible", llm_effort="high")  # type: ignore[call-arg]
+    provider = create_provider(settings)
+    assert isinstance(provider, OpenAICompatibleProvider) and provider.effort == "high"
+
+
+async def test_thinking_tokens_reported_only_in_the_total_are_counted() -> None:
+    reply = _completion()
+    reply["usage"] = {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 215}
+    result = await _openai([], lambda r: httpx.Response(200, json=reply)).complete(REQUEST)
+    assert (result.input_tokens, result.output_tokens) == (10, 205)

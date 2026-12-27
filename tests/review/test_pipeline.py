@@ -2,18 +2,20 @@
 
 from __future__ import annotations
 
+import json
 import re
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
-from support.seeded import make_seeded_repo, scripted_responder
+from support.seeded import CHUNK, make_seeded_repo, scripted_responder
 
 from prpilot.core.config import Settings
 from prpilot.core.errors import LLMError
 from prpilot.llm.base import LLMRequest
 from prpilot.llm.scripted import ScriptedProvider
 from prpilot.review.config import ReviewSettings
-from prpilot.review.pipeline import ReviewPipeline, outcome_to_json
+from prpilot.review.pipeline import ReviewOutcome, ReviewPipeline, outcome_to_json
 from prpilot.review.source import snapshot_from_local
 
 SECRET = "ghp_abcdefghijklmnopqrstuvwxyz0123456789AB"
@@ -154,3 +156,55 @@ async def test_findings_carry_redacted_code_context(repo: Path, settings: Settin
     assert "ghp_abcdefghijklmnopqrstuvwxyz0123456789AB" not in every_line
     assert "[REDACTED_SECRET]" in every_line
     assert outcome_to_json(outcome)["findings"][0]["code_context"]
+
+
+# ------------------------------------------------------------ second look
+
+
+async def _two_passes(
+    repo: Path, settings: Settings, second: Callable[[LLMRequest], str]
+) -> tuple[ReviewOutcome, list[LLMRequest]]:
+    looks: list[LLMRequest] = []
+
+    def respond(request: LLMRequest) -> str:
+        if "SECOND LOOK" in request.user:
+            looks.append(request)
+            return second(request)
+        return scripted_responder(request)
+
+    twice = settings.model_copy(update={"review_passes": 2})
+    snapshot = await snapshot_from_local(repo, "main", "feature")
+    pipeline = ReviewPipeline(ScriptedProvider(respond), twice, ReviewSettings())
+    return await pipeline.run(snapshot), looks
+
+
+async def test_second_look_adds_what_the_first_pass_missed(repo: Path, settings: Settings) -> None:
+    missed = {
+        **CHUNK["findings"][0],  # type: ignore[index]
+        "start_line": 1,
+        "end_line": 1,
+        "category": "maintainability",
+        "title": "Module constant is never used",
+        "evidence": "import sqlite3",
+    }
+
+    def second(request: LLMRequest) -> str:
+        return json.dumps({"findings": [missed], "test_suggestions": []})
+
+    outcome, [look] = await _two_passes(repo, settings, second)
+    # The first pass's findings are listed (fenced: titles can quote repository text).
+    assert re.search(r'source="already-reported">\n- app/users.py:7 SQL injection', look.user)
+    titles = [f.title for f in outcome.findings] + [r.title for r in outcome.rejected]
+    assert "SQL injection in get_user" in titles and "Module constant is never used" in titles
+
+
+async def test_failed_second_look_keeps_the_first_pass_and_says_so(
+    repo: Path, settings: Settings
+) -> None:
+    def second(request: LLMRequest) -> str:
+        raise LLMError("quota used up")
+
+    outcome, _ = await _two_passes(repo, settings, second)
+    assert outcome.status == "completed"
+    assert "SQL injection in get_user" in {f.title for f in outcome.findings}
+    assert any("second look failed" in note for note in outcome.limitations)

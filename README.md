@@ -77,9 +77,15 @@ Options:
 
 | Provider | Settings |
 |---|---|
-| Anthropic (default) | `PRPILOT_LLM_PROVIDER=anthropic`, `PRPILOT_LLM_MODEL=claude-opus-5-5`, `PRPILOT_LLM_API_KEY=…`, optional `PRPILOT_LLM_EFFORT` (`low`…`max`, default `medium`) |
+| Anthropic (default) | `PRPILOT_LLM_PROVIDER=anthropic`, `PRPILOT_LLM_MODEL=claude-opus-5-5`, `PRPILOT_LLM_API_KEY=…` |
 | OpenAI, Gemini (OpenAI endpoint), vLLM, LM Studio | `PRPILOT_LLM_PROVIDER=openai_compatible`, `PRPILOT_LLM_BASE_URL=…`, `PRPILOT_LLM_MODEL=…`, `PRPILOT_LLM_API_KEY=…` |
 | Ollama (local, free) | `openai_compatible`, `PRPILOT_LLM_BASE_URL=http://127.0.0.1:11434/v1`, `PRPILOT_LLM_JSON_MODE=json_object` |
+
+Two settings trade cost for more bugs found:
+- `PRPILOT_LLM_EFFORT`: `low`, `medium` (default) or `high`; Anthropic models also take `xhigh` and `max`. Models that do not support it still work.
+- `PRPILOT_REVIEW_PASSES`: `1` (default) to `3`. Later passes ask only for what was missed.
+
+On 13 real pull requests with `gemini-3.5-flash-lite`, the defaults found 33% of the known bugs, and `high` with 2 passes found 50% for about twice the input tokens and three times the output tokens. See [TEST_REPORT.md](TEST_REPORT.md) § 3.3.
 
 `PRPILOT_LLM_VERIFY_MODEL` can point the verification pass at a cheaper model. Spend is capped per review by `PRPILOT_REVIEW_TOKEN_BUDGET`, and every call is recorded with its token counts.
 
@@ -144,6 +150,12 @@ uv run python -m evaluation.review_eval.run --mode static
 ```
 
 `--mode live` calls the configured LLM for 16 PRs and may cost money. Results are in [TEST_REPORT.md](TEST_REPORT.md).
+
+To measure it on real pull requests, download the `.jsonl` file of [Qodo/PR-Review-Bench](https://huggingface.co/datasets/Qodo/PR-Review-Bench) into a folder, then run the stages `fetch`, `review` and `judge` in that order (`review` and `judge` call the LLM):
+
+```powershell
+uv run python -m evaluation.review_eval.external --data DATA_FOLDER --repo prefect --stage fetch
+```
 
 The UI tests in `tests/browser` drive an installed Chrome or Edge, and skip themselves if there is none.
 
