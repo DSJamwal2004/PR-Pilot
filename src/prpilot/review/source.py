@@ -7,7 +7,6 @@ which matches GitHub's three-dot PR diff semantics. Repository code is only ever
 
 from __future__ import annotations
 
-import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -15,6 +14,7 @@ from typing import Any
 import structlog
 
 from prpilot.core.errors import GitError, ReviewError
+from prpilot.core.fs import remove_tree
 from prpilot.github.client import GitHubClient
 from prpilot.review.diff import FileDiff, FileStatus, parse_unified_diff
 from prpilot.review.gitio import GitRepo, auth_env, is_sha, validate_ref
@@ -67,8 +67,8 @@ class ReviewSnapshot:
         return await self.repo.show_file(self.merge_base_sha, path, max_bytes)
 
     def cleanup(self) -> None:
-        if self.cleanup_dir and self.cleanup_dir.exists():
-            shutil.rmtree(self.cleanup_dir, ignore_errors=True)
+        if self.cleanup_dir:
+            remove_tree(self.cleanup_dir)
 
 
 async def _diff_and_commits(

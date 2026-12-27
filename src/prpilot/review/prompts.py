@@ -96,8 +96,9 @@ EVIDENCE REQUIREMENTS (findings that violate these are discarded automatically):
 
 DO NOT REPORT: formatting, naming or import-order nitpicks, missing docstrings, issues
 already listed under "Deterministic analyser findings", issues only in removed lines,
-or generic advice not tied to a specific line. Returning zero findings is correct when
-the change is sound.
+generic advice not tied to a specific line, or a "missing" try/except where letting the
+exception propagate is reasonable (absent file, unset environment variable). Returning
+zero findings is correct when the change is sound.
 
 {SEVERITY_GUIDE}
 

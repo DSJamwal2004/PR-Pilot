@@ -39,7 +39,10 @@ PATTERNS: tuple[SecretPattern, ...] = (
         "slack-token", "Slack token", re.compile(r"\bxox[abposr]-[A-Za-z0-9-]{10,}\b"), "critical"
     ),
     SecretPattern(
-        "google-api-key", "Google API key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b"), "high"
+        "google-api-key",
+        "Google API key",
+        re.compile(r"\b(?:AIza[0-9A-Za-z_-]{35}|AQ\.[0-9A-Za-z_-]{40,})(?![0-9A-Za-z_-])"),
+        "high",
     ),
     SecretPattern(
         "stripe-secret",

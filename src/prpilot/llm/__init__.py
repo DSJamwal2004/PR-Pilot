@@ -16,7 +16,16 @@ __all__ = [
 
 
 def create_provider(settings: Settings) -> LLMProvider:
-    """Build the configured provider."""
+    """Build the configured provider, with the fallback model when one is set."""
+    provider = _create_primary(settings)
+    if settings.llm_fallback_model:
+        from prpilot.llm.fallback import FallbackProvider
+
+        return FallbackProvider(provider, settings.llm_fallback_model)
+    return provider
+
+
+def _create_primary(settings: Settings) -> LLMProvider:
     api_key = settings.llm_api_key.get_secret_value() if settings.llm_api_key else None
     if settings.llm_provider == "anthropic":
         from prpilot.llm.anthropic_provider import AnthropicProvider

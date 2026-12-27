@@ -22,11 +22,10 @@ from prpilot.core.errors import (
     GitHubRateLimitError,
     InvalidStateTransitionError,
     LLMError,
-    LLMRateLimitError,
-    LLMTimeoutError,
     PRPilotError,
     RepositoryNotFoundError,
 )
+from prpilot.core.fs import remove_tree
 from prpilot.core.ids import generate_uuid
 from prpilot.db.models.job import Job, JobKind, JobStatus
 from prpilot.db.models.repository import Repository
@@ -309,7 +308,9 @@ class ReviewExecutor:
             )
             return bool(result.scalar_one_or_none())
 
-    async def execute(self, review_id: UUID) -> str:
+    async def execute(self, review_id: UUID, *, final_attempt: bool = True) -> str:
+        """Run one review. With ``final_attempt=False`` a review that failed only because the
+        model was unavailable raises :class:`RetryableReviewError` instead of being saved."""
         async with self.session_factory() as session:
             review = await session.get(Review, review_id)
             if review is None:
@@ -379,10 +380,10 @@ class ReviewExecutor:
                 outcome = await pipeline.run(
                     snapshot, progress=progress, is_cancelled=lambda: self._is_cancelled(review_id)
                 )
-            except (LLMRateLimitError, LLMTimeoutError) as exc:
-                raise RetryableReviewError(exc.message) from exc
             except LLMError as exc:
                 return await self._fail(review_id, f"LLM error: {exc.message}")
+            if outcome.transient_error and not final_attempt:
+                raise RetryableReviewError(f"Model unavailable: {outcome.transient_error}")
 
             await self._persist(
                 review_id, snapshot, outcome, review_settings.model_dump(), config_notes
@@ -390,6 +391,7 @@ class ReviewExecutor:
         finally:
             if snapshot is not None:
                 snapshot.cleanup()
+            remove_tree(workdir)  # also covers a clone that failed or timed out part-way
 
         if self.after_review is not None and outcome.status in ("completed", "partial"):
             try:
@@ -407,6 +409,15 @@ class ReviewExecutor:
             progress={"stage": "failed", "done": 0, "total": 0},
         )
         return ReviewStatus.FAILED.value
+
+    async def mark_waiting(self, review_id: UUID, message: str) -> None:
+        """Back to queued while the job waits for its next attempt; the reason stays visible."""
+        await self._update(
+            review_id,
+            status=ReviewStatus.QUEUED.value,
+            error=f"Will retry automatically: {message}"[:2000],
+            progress={"stage": "queued", "done": 0, "total": 0},
+        )
 
     async def mark_failed(self, review_id: UUID, message: str) -> None:
         await self._fail(review_id, message)

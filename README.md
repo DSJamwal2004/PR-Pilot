@@ -83,6 +83,8 @@ Options:
 
 `PRPILOT_LLM_VERIFY_MODEL` can point the verification pass at a cheaper model. Spend is capped per review by `PRPILOT_REVIEW_TOKEN_BUDGET`, and every call is recorded with its token counts.
 
+If the model is overloaded or rate limited, PR-Pilot waits as long as the provider asks, and the worker retries the review up to 3 times. `PRPILOT_LLM_FALLBACK_MODEL` (optional, same provider) names a model to use meanwhile; reviews that used it say so.
+
 ## Repository configuration (`.prpilot.yml`)
 
 A repository can add review guidance on its **default branch**. Rules are read from the PR's base commit, so a PR cannot change the rules it is reviewed under:
@@ -141,6 +143,8 @@ Evaluate the reviewer on the seeded-defect corpus:
 uv run python -m evaluation.review_eval.run --mode static
 ```
 
-`--mode live` calls the configured LLM for 16 PRs and costs money.
+`--mode live` calls the configured LLM for 16 PRs and may cost money. Results are in [TEST_REPORT.md](TEST_REPORT.md).
+
+The UI tests in `tests/browser` drive an installed Chrome or Edge, and skip themselves if there is none.
 
 `DEVELOPMENT.md` and `docs/` describe the earlier issue-to-PR agent. It is kept for reference and disabled by default (`PRPILOT_ENABLE_ISSUE_AGENT=false`); see ADR-001.

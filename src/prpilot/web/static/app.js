@@ -630,8 +630,8 @@ async function viewReview(id) {
     const pct = p.total ? (100 * (p.done || 0)) / p.total : 0;
     render(...top, h("div", { class: "card", },
       h("div", { class: "row" }, h("div", { class: "spinner" }), h("div", {},
-        h("strong", {}, r.status === "queued" ? "Waiting for a worker…" : `${(STAGES[cur] || [null, human(p.stage)])[1]}…`),
-        h("div", { class: "muted small" }, p.total ? `${p.done} of ${plural(p.total, "file")} done` : "This page updates automatically.")),
+        h("strong", {}, r.status === "queued" ? (r.error ? "Waiting to try again…" : "Waiting for a worker…") : `${(STAGES[cur] || [null, human(p.stage)])[1]}…`),
+        h("div", { class: "muted small" }, p.total ? `${p.done} of ${plural(p.total, "file")} done` : `${r.error ? r.error + " " : ""}This page updates automatically.`)),
       h("div", { class: "spacer" }), cancel),
       p.total ? h("div", {}, h("br"), progressBar(pct)) : null,
       h("div", { class: "stages" }, STAGES.map(([k, label], i) => h("span", {
@@ -794,7 +794,7 @@ function findingsTab(r, canWrite, onChange, opts) {
     catSel.value = filters.category; srcSel.value = filters.source; pathSel.value = filters.path; search.value = filters.text;
   }
   syncControls();
-  const expandAll = h("button", { class: "sm ghost", onclick: () => { const anyClosed = [...cards.values()].some((c) => !c.classList.contains("open")); for (const c of cards.values()) c.classList.toggle("open", anyClosed); } }, icon("layers", "sm"), "Expand / collapse all");
+  const expandAll = h("button", { class: "sm ghost", onclick: () => { const anyClosed = [...cards.values()].some((c) => !c.classList.contains("open")); for (const c of cards.values()) setOpen(c, anyClosed); } }, icon("layers", "sm"), "Expand / collapse all");
 
   setKeys((ev) => {
     if (document.querySelector(".overlay")) return;
@@ -804,7 +804,8 @@ function findingsTab(r, canWrite, onChange, opts) {
     const card = f && cards.get(f.id);
     if (ev.key === "j") { setFocus(focus + 1); }
     else if (ev.key === "k") { setFocus(focus - 1); }
-    else if ((ev.key === "Enter" || ev.key === "o") && card) { card.classList.toggle("open"); }
+    else if (ev.key === "Enter" && ev.target.closest("button, a")) return; // let it activate
+    else if ((ev.key === "Enter" || ev.key === "o") && card) { setOpen(card, !card.classList.contains("open")); }
     else if (ev.key === "a" && card && canWrite) { card.dispatchEvent(new CustomEvent("triage", { detail: "accepted" })); }
     else if (ev.key === "d" && card && canWrite) { card.dispatchEvent(new CustomEvent("triage", { detail: "dismissed" })); }
     else if (ev.key === "?") { shortcutsDialog(); }
@@ -843,6 +844,11 @@ function codeView(f) {
   return null;
 }
 
+function setOpen(card, open) {
+  card.classList.toggle("open", open);
+  card.querySelector(".f-head").setAttribute("aria-expanded", String(open));
+}
+
 function findingCard(f, canWrite, onChange) {
   const loc = `${f.path}:${f.start_line}${f.end_line !== f.start_line ? "-" + f.end_line : ""}`;
   const card = h("article", { class: `finding sev-${f.severity}` + (f.status === "dismissed" ? " dismissed" : "") });
@@ -858,7 +864,7 @@ function findingCard(f, canWrite, onChange) {
     if (btn) await guarded(btn, run); else { try { await run(); } catch (e) { toast(e.message, true); } }
   }
   function askDismiss() {
-    card.classList.add("open");
+    setOpen(card, true);
     const reason = h("input", { class: "reason", type: "text", maxlength: 500, placeholder: "Why dismiss it? (optional, recorded in the audit log)" });
     const confirmBtn = h("button", { class: "sm danger" }, icon("x", "sm"), "Dismiss");
     confirmBtn.addEventListener("click", () => setStatus("dismissed", reason.value.trim(), confirmBtn));
@@ -877,7 +883,7 @@ function findingCard(f, canWrite, onChange) {
   }
   card.addEventListener("triage", (ev) => { if (ev.detail === "dismissed") askDismiss(); else if (f.status !== "accepted") setStatus("accepted"); });
 
-  const head = h("button", { class: "f-head", "aria-expanded": "false", onclick: () => { card.classList.toggle("open"); head.setAttribute("aria-expanded", String(card.classList.contains("open"))); } },
+  const head = h("button", { class: "f-head", "aria-expanded": "false", onclick: () => setOpen(card, !card.classList.contains("open")) },
     sevPill(f.severity),
     h("div", {}, h("div", { class: "f-title" }, f.title),
       h("div", { class: "f-sub" }, h("code", {}, loc), h("span", {}, human(f.category)), h("span", {}, SOURCE_LABEL[f.source] || f.source))),

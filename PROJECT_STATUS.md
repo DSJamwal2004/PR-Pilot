@@ -1,6 +1,6 @@
 # PR-Pilot: Project Status
 
-_Last updated: 2026-12-13. Branch `feat/pr-review-assistant`, uncommitted. Nothing has been pushed or deployed._
+_Last updated: 2026-12-27. Runs locally against real GitHub pull requests; not deployed._
 
 ## Capabilities
 
@@ -10,33 +10,29 @@ _Last updated: 2026-12-13. Branch `feat/pr-review-assistant`, uncommitted. Nothi
 | Evidence-traceable findings (severity, file, lines, explanation, impact, fix, evidence) | Working | Validator rejects ungrounded findings (tests); static eval line validity 1.00 |
 | PR summary, test suggestions, per-file notes | Working (scripted model) | Pipeline tests |
 | Static analysis (secrets, Ruff bandit and bugbear rules, AST pattern checks, injection markers) | Working | Unit tests; static eval precision 1.00, recall 0.93 |
-| LLM providers: Anthropic and OpenAI-compatible (OpenAI, Gemini, Ollama, vLLM) | Implemented; **not called live** | Real SDKs over mocked HTTP (`tests/review/test_providers.py`) |
-| GitHub App: webhooks, PR ingestion, installation sync | Implemented; **not run against github.com** | Signed-webhook and recorded-API tests |
-| Publishing: preview → confirm → COMMENT review, stale-head guard, idempotent, auto-publish modes | Implemented; **not posted to a real PR** | API tests against a GitHub fake that records the exact payload |
+| LLM providers: Anthropic and OpenAI-compatible (OpenAI, Gemini, Ollama, vLLM) | Gemini working live; the others tested over mocked HTTP only | Live evaluation and PR reviews; `tests/review/test_providers.py` |
+| Busy or rate-limited models: waits as asked, optional fallback model, automatic retry | Working | Provider, fallback and worker tests; live review during a Gemini outage |
+| GitHub App: webhooks, PR ingestion, installation sync | Ingestion and sync working live; webhooks only with test payloads | PR #5 trial; signed-webhook and recorded-API tests |
+| Publishing: preview → confirm → COMMENT review, stale-head guard, idempotent, auto-publish modes | Manual publishing working live | Published to PR #5; API tests that record the exact payload |
 | Auth: GitHub OAuth, sessions + CSRF, API tokens, repo-scoped access, admin roles, audit log | Working | API tests incl. OAuth flow; live API on the production container stack |
 | Team configuration (`.prpilot.yml` tighten-only; admin repo settings) | Working | Unit and API tests |
-| Web UI (`/app`): dashboard with severity/status charts, reviews, review detail (verdict banner, collapsible findings with the surrounding code, severity chips, grouping, search, keyboard triage, inline dismiss reasons), summary, tests, files, publish stepper, repositories, PRs, settings, tokens, audit; light and dark themes | Working | Every page clicked through signed-in in a browser at desktop width, in both themes; no CSP violations; no automated browser tests |
+| Web UI (`/app`): dashboard with severity/status charts, reviews, review detail (verdict banner, collapsible findings with the surrounding code, severity chips, grouping, search, keyboard triage, inline dismiss reasons), summary, tests, files, publish stepper, repositories, PRs, settings, tokens, audit; light and dark themes | Working | Every page clicked through signed-in in a browser at desktop width, in both themes; no CSP violations; 13 automated browser tests |
 | Finding code context: each finding stores a line-numbered, secret-redacted excerpt of the code around it (migration `b5c1e2f3a4d6`) | Working | `test_findings_carry_redacted_code_context`; migration round-trips on Postgres |
 | CLI (`prpilot review`, `create-admin`, `create-token`, `grant`) | Working | CLI tests; `create-admin` run inside the production container |
 | Worker and queue (queued / processing / completed / failed / partial / cancelled; retries, timeouts, leases) | Working | Worker tests; Postgres concurrency test; worker container started |
-| Evaluation harness (16 seeded PRs: precision, recall, FP rate, line validity, tokens, time) | Working | Static baseline recorded; live run awaits approval |
+| Evaluation harness (16 seeded PRs: precision, recall, FP rate, line validity, tokens, time) | Working | Static baseline and one live Gemini run recorded |
 | Deployment (image, production compose, CI) | Verified locally | DEPLOYMENT.md § 6 |
 | Legacy issue agent | Fixed (no fabricated results; worker commits), **disabled by default** | Existing suites pass |
 
-Quality gates:
-- 203 tests passing (with Postgres).
-- Coverage 82%.
-- `mypy --strict` clean on 113 files.
-- ruff clean.
-- 5 of 5 import contracts kept.
-- pip-audit: 0 open advisories (4 accepted, see R-17).
+Quality gates (details in TEST_REPORT.md):
+- 309 tests passing, 1 opt-in test skipped.
+- Coverage 89%.
+- `mypy --strict` clean on 117 files; ruff clean; 5 of 5 import contracts kept.
 
 ## What is needed from the owner
 
-1. **Approve LLM spend, or choose a local model.** This unlocks the live evaluation (`--mode live`, 16 PRs), live latency and cost numbers, and a live prompt-injection check. Alternatively, approve starting Ollama locally.
-2. **A GitHub App and a test repository.** This unlocks live verification of OAuth, webhooks, ingestion and posting a COMMENT review. DEPLOYMENT.md § 1 lists the exact settings.
-3. **A hosting target** (VM or container platform, DNS, TLS) for a real deployment.
-4. **Whether to commit.** All work is uncommitted on `feat/pr-review-assistant`.
+1. **A hosting target** (VM or container platform, DNS, TLS), if reviews should start automatically when a PR opens. Webhooks need a public HTTPS address.
+2. **GitHub OAuth credentials**, only if other people will sign in.
 
 ## Known limitations
 

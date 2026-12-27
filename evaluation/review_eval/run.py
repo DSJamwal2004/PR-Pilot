@@ -10,6 +10,7 @@ Results are written to evaluation/review_eval/results/<timestamp>-<mode>.json.
 from __future__ import annotations
 
 import argparse
+import asyncio
 import json
 import subprocess
 import sys
@@ -92,8 +93,14 @@ async def main_async(args: argparse.Namespace) -> int:
     scores: list[CaseScore] = []
     raw: dict[str, Any] = {}
     with tempfile.TemporaryDirectory(prefix="prpilot-eval-") as tmp:
-        for case in cases:
-            score, result = await run_case(case, Path(tmp), settings, provider)
+        slots = asyncio.Semaphore(max(1, args.concurrency))
+
+        async def bounded(case: Case) -> tuple[Case, CaseScore, dict[str, Any]]:
+            async with slots:
+                score, result = await run_case(case, Path(tmp), settings, provider)
+            return case, score, result
+
+        for case, score, result in await asyncio.gather(*(bounded(c) for c in cases)):
             scores.append(score)
             raw[case.case_id] = result
             print(
@@ -131,6 +138,7 @@ def main() -> int:
     )
     parser.add_argument("--mode", choices=("static", "live"), required=True)
     parser.add_argument("--case", action="append", help="Run only these case ids")
+    parser.add_argument("--concurrency", type=int, default=4, help="Cases reviewed at once")
     parser.add_argument("--output", help="Report path")
     parser.add_argument("--include-raw", action="store_true", help="Store full review outputs")
     return run_async(main_async(parser.parse_args()))

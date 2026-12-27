@@ -113,6 +113,14 @@ class LLMRateLimitError(LLMError):
     """Raised when an LLM provider returns a rate limit."""
 
 
+class LLMUnavailableError(LLMError):
+    """Raised when the provider is overloaded, failing (5xx) or unreachable."""
+
+
+# Worth retrying later: nothing is wrong with the request or the configuration.
+TRANSIENT_LLM_ERRORS = (LLMRateLimitError, LLMTimeoutError, LLMUnavailableError)
+
+
 class LLMStructuredOutputError(LLMError):
     """Raised when the LLM returns output that cannot be parsed into the required schema."""
 

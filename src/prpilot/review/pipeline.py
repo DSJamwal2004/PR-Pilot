@@ -15,8 +15,9 @@ from typing import Any, Literal
 import structlog
 
 from prpilot.core.config import Settings
-from prpilot.core.errors import LLMError
+from prpilot.core.errors import TRANSIENT_LLM_ERRORS, LLMError
 from prpilot.llm.base import LLMProvider
+from prpilot.llm.fallback import FALLBACK_FOR
 from prpilot.llm.structured import complete_structured
 from prpilot.review import prompts
 from prpilot.review.analyzers import run_static_analysis
@@ -81,6 +82,9 @@ class ReviewOutcome:
     stats: dict[str, Any]
     rejected: list[Rejection] = field(default_factory=list)
     error: str | None = None
+    # Set when the model review failed only because the provider was busy or unreachable:
+    # the same review is worth running again later.
+    transient_error: str | None = None
 
 
 async def _noop_progress(stage: str, done: int, total: int) -> None:
@@ -109,6 +113,7 @@ class ReviewPipeline:
         self.nonce = prompts.new_nonce()
         self._semaphore = asyncio.Semaphore(max(1, settings.llm_max_concurrency))
         self._redactions = 0
+        self._chunk_errors: list[LLMError] = []
 
     # ------------------------------------------------------------ helpers
 
@@ -120,6 +125,10 @@ class ReviewPipeline:
             self.usage.calls += 1
             self.usage.input_tokens += r.input_tokens
             self.usage.output_tokens += r.output_tokens
+            if unavailable := r.raw_meta.get(FALLBACK_FOR):
+                self.limitations.append(
+                    f"{unavailable} was unavailable; some steps used the fallback model {r.model}."
+                )
             self.calls.append(
                 LLMCallRecord(
                     stage, r.model, r.provider, r.input_tokens, r.output_tokens, r.latency_ms, True
@@ -381,6 +390,7 @@ class ReviewPipeline:
                 ChunkReview,
             )
         except LLMError as exc:
+            self._chunk_errors.append(exc)
             for item in chunk:
                 item.file.state = "failed"
                 item.file.skip_reason = f"LLM review failed: {exc.message[:200]}"
@@ -578,6 +588,13 @@ class ReviewPipeline:
         outcome.stats["static_tools"] = static.tools_run
         if status == "failed":
             outcome.error = "The model review failed for every file; see limitations."
+            if self._chunk_errors and all(
+                isinstance(e, TRANSIENT_LLM_ERRORS) for e in self._chunk_errors
+            ):
+                outcome.transient_error = self._chunk_errors[-1].message
+                outcome.error = (
+                    f"The model was unavailable for every file: {outcome.transient_error[:300]}"
+                )
         return outcome
 
     async def run_static_only(self, snapshot: ReviewSnapshot) -> ReviewOutcome:

@@ -31,3 +31,14 @@ def test_policy_engine_blocks_env(tmp_path: Path) -> None:
 
     with pytest.raises(PolicyDenialError, match="Access to environment secret files is denied"):
         engine.validate_path(env_file, tmp_path)
+
+
+def test_both_google_key_formats_are_detected_and_scrubbed_from_logs() -> None:
+    from prpilot.core.logging import scrub
+    from prpilot.review.analyzers.secrets import scan_lines
+
+    for key in ("AIza" + "b" * 35, "AQ." + "Ab8" * 16):
+        [hit] = scan_lines({1: f'client = connect("{key}")'})
+        assert hit.rule_id == "google-api-key"
+        assert key not in scrub(f"request failed for {key}")
+    assert scan_lines({1: "x = AQ.short"}) == []

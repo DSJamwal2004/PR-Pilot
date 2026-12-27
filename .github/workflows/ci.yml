@@ -78,6 +78,9 @@ jobs:
       - name: Tests (unit, API, worker, Postgres integration)
         # Sandbox/Docker-dependent tests of the legacy issue agent skip themselves when
         # the sandbox image is unavailable.
+        # The UI tests drive the Chrome that the runner image ships with.
+        env:
+          PRPILOT_REQUIRE_BROWSER: "1"
         run: uv run pytest -q tests/ --ignore=tests/demo_repo
 
       - name: Review evaluation (static, no model calls)

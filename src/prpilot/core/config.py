@@ -77,6 +77,8 @@ class Settings(BaseSettings):
     llm_model: str = "claude-opus-5-5"
     # Optional separate (e.g. cheaper) model for the verification pass. Defaults to llm_model.
     llm_verify_model: str | None = None
+    # Optional model (same provider) used only while the main one is overloaded or rate limited.
+    llm_fallback_model: str | None = None
     llm_api_key: SecretStr | None = None
     llm_base_url: str | None = None
     llm_effort: Literal["low", "medium", "high", "xhigh", "max"] | None = "medium"
